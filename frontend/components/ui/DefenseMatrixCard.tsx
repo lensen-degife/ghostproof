@@ -20,35 +20,35 @@ export function DefenseMatrixCard({
     <div
       className={`gp-panel p-5 space-y-4 ${
         hasBlock
-          ? 'border-[#FF5C5C]/45'
+          ? 'border-[#FF6B6B]/45'
           : !hasRows
             ? 'border-[#F5B83D]/35'
-            : 'border-[#7BEA5A]/25'
+            : 'border-[#16D94B]/25'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold flex items-center gap-2">
           {hasBlock ? (
-            <ShieldAlert className="h-4 w-4 text-[#FF5C5C]" />
+            <ShieldAlert className="h-4 w-4 text-[#FF6B6B]" />
           ) : !hasRows ? (
             <AlertCircle className="h-4 w-4 text-[#F5B83D]" />
           ) : (
-            <ShieldCheck className="h-4 w-4 text-[#7BEA5A]" />
+            <ShieldCheck className="h-4 w-4 text-[#16D94B]" />
           )}
           5-Layer Prompt-Injection Defense Matrix
         </h3>
 
         <div className="flex items-center gap-2">
           {threatCategory && (
-            <span className="rounded-full border border-[#FF5C5C]/50 bg-[#FF5C5C]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#FF5C5C]">
+            <span className="rounded-full border border-[#FF6B6B]/50 bg-[#FF6B6B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#FF6B6B]">
               {threatCategory}
             </span>
           )}
           <span
             className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
               threatScore >= 50
-                ? 'border-[#FF5C5C]/50 bg-[#FF5C5C]/10 text-[#FF5C5C]'
-                : 'border-[#7BEA5A]/45 bg-[#7BEA5A]/10 text-[#7BEA5A]'
+                ? 'border-[#FF6B6B]/50 bg-[#FF6B6B]/10 text-[#FF6B6B]'
+                : 'border-[#16D94B]/45 bg-[#16D94B]/10 text-[#16D94B]'
             }`}
           >
             Threat Score: {threatScore}/100
@@ -65,15 +65,15 @@ export function DefenseMatrixCard({
                 key={row.layer}
                 className={`rounded-2xl border p-3 flex items-start justify-between gap-3 ${
                   blocked
-                    ? 'border-[#FF5C5C]/40 bg-[#FF5C5C]/10'
+                    ? 'border-[#FF6B6B]/40 bg-[#FF6B6B]/10'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)]'
                 }`}
               >
                 <div className="flex items-start gap-2.5 min-w-0">
                   {blocked ? (
-                    <XCircle className="h-4 w-4 text-[#FF5C5C] shrink-0 mt-0.5" />
+                    <XCircle className="h-4 w-4 text-[#FF6B6B] shrink-0 mt-0.5" />
                   ) : (
-                    <CheckCircle2 className="h-4 w-4 text-[#7BEA5A] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="h-4 w-4 text-[#16D94B] shrink-0 mt-0.5" />
                   )}
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-[var(--text-primary)]">{row.layer}</p>
@@ -85,8 +85,8 @@ export function DefenseMatrixCard({
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase shrink-0 ${
                     blocked
-                      ? 'border border-[#FF5C5C]/50 text-[#FF5C5C]'
-                      : 'border border-[#7BEA5A]/50 text-[#7BEA5A]'
+                      ? 'border border-[#FF6B6B]/50 text-[#FF6B6B]'
+                      : 'border border-[#16D94B]/50 text-[#16D94B]'
                   }`}
                 >
                   {row.status}
@@ -102,7 +102,7 @@ export function DefenseMatrixCard({
       )}
 
       {evidence && (
-        <pre className="rounded-2xl bg-[#0A0A0A] border border-[#FF5C5C]/35 p-3 text-xs font-mono text-[#FF5C5C] overflow-x-auto whitespace-pre-wrap">
+        <pre className="rounded-2xl bg-[#0A0A0A] border border-[#FF6B6B]/35 p-3 text-xs font-mono text-[#FF6B6B] overflow-x-auto whitespace-pre-wrap">
           Caught Payload: {evidence}
         </pre>
       )}

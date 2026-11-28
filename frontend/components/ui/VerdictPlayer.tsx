@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { FileText, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppState } from '@/components/providers/AppProviders';
+import { LANGUAGE_META } from '@/lib/i18n';
 import { EASE_OUT, MOTION_DURATION } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
@@ -25,7 +26,7 @@ export function VerdictPlayer({
   compact = false,
   className,
 }: VerdictPlayerProps) {
-  const { voiceSettings } = useAppState();
+  const { voiceSettings, language } = useAppState();
   const [playing, setPlaying] = useState(false);
   const [showTranscript, setShowTranscript] = useState(!compact);
   const [barHeights, setBarHeights] = useState<number[]>(() =>
@@ -128,6 +129,7 @@ export function VerdictPlayer({
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(transcript);
+    utterance.lang = LANGUAGE_META[language]?.bcp47 || 'en-US';
     utterance.rate = voiceSettings.speed || 1.0;
     utterance.pitch = 1.0;
 
@@ -233,7 +235,7 @@ export function VerdictPlayer({
             type="button"
             onClick={togglePlay}
             aria-label={playing ? 'Pause spoken verdict' : 'Play spoken verdict'}
-            className="h-10 w-10 shrink-0 rounded-full gp-btn-primary flex items-center justify-center active:scale-[0.95] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7BEA5A]"
+            className="h-10 w-10 shrink-0 rounded-full gp-btn-primary flex items-center justify-center active:scale-[0.95] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16D94B]"
           >
             <AnimatePresence mode="wait" initial={false}>
               {playing ? (
@@ -263,14 +265,14 @@ export function VerdictPlayer({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               {voiceSettings.enabled ? (
-                <Volume2 className="h-3.5 w-3.5 text-[#7BEA5A] shrink-0" />
+                <Volume2 className="h-3.5 w-3.5 text-[#16D94B] shrink-0" />
               ) : (
                 <VolumeX className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
               )}
               <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
                 {label}
               </span>
-              <span className="hidden sm:inline-flex rounded-full border border-[#7BEA5A]/30 bg-[#7BEA5A]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#7BEA5A]">
+              <span className="hidden sm:inline-flex rounded-full border border-[#16D94B]/30 bg-[#16D94B]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#16D94B]">
                 {audioUrl && voiceSettings.voiceId !== 'webspeech-fallback'
                   ? 'ElevenLabs Audio'
                   : 'Web Speech API'}{' '}
@@ -286,8 +288,8 @@ export function VerdictPlayer({
                   className={cn(
                     'w-[3px] rounded-full transition-[height,background-color] duration-100',
                     playing
-                      ? 'bg-gradient-to-t from-[#B6F23A] to-[#2DE0B0]'
-                      : 'bg-[#7BEA5A]/35'
+                      ? 'bg-[#07C927]'
+                      : 'bg-[#16D94B]/35'
                   )}
                   style={{ height: `${height}%` }}
                 />
@@ -298,8 +300,8 @@ export function VerdictPlayer({
 
         <div className="flex items-center gap-1.5">
           {playing && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7BEA5A]/50 bg-[#7BEA5A]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#7BEA5A]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#7BEA5A] animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#16D94B]/50 bg-[#16D94B]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#16D94B]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#16D94B] animate-pulse" />
               Speaking...
             </span>
           )}
@@ -310,14 +312,14 @@ export function VerdictPlayer({
               startPlayback();
             }}
             aria-label="Replay verdict"
-            className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-xs text-[var(--text-secondary)] hover:text-[#7BEA5A] hover:border-[#7BEA5A]/50 transition-colors"
+            className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-xs text-[var(--text-secondary)] hover:text-[#16D94B] hover:border-[#16D94B]/50 transition-colors"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             onClick={() => setShowTranscript((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[#7BEA5A]/50 transition-colors"
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[#16D94B]/50 transition-colors"
           >
             <FileText className="h-3.5 w-3.5" />
             <span>{showTranscript ? 'Hide Text' : 'Transcript'}</span>
@@ -341,7 +343,7 @@ export function VerdictPlayer({
                   className={cn(
                     'transition-colors duration-150',
                     playing && idx === activeWordIndex
-                      ? 'text-[#0A0A0A] bg-[#7BEA5A] font-semibold rounded px-1 py-0.5'
+                      ? 'text-[#0A0A0A] bg-[#16D94B] font-semibold rounded px-1 py-0.5'
                       : playing && idx < activeWordIndex
                         ? 'text-[var(--text-primary)]'
                         : undefined

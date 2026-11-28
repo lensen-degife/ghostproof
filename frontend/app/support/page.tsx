@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { BookOpen, HelpCircle, Lock, MessageSquare, ShieldAlert, Volume2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAppState } from '@/components/providers/AppProviders';
 
 const FAQS = [
   {
@@ -24,6 +25,7 @@ const FAQS = [
 ];
 
 export default function SupportPage() {
+  const { t } = useAppState();
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
 
@@ -36,14 +38,14 @@ export default function SupportPage() {
 
   return (
     <AppShell
-      title="Help & Documentation"
-      subtitle="Architecture overview for GhostProof on Solana Devnet (Pollar + Firecrawl + Gemini + ElevenLabs + Supabase)."
+      title={t.pages.supportTitle}
+      subtitle={t.pages.supportSubtitle}
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-4">
           <div className="gp-panel p-6 space-y-4">
             <h2 className="text-base font-bold flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-[#7BEA5A]" /> Protocol Architecture & FAQ
+              <BookOpen className="h-4 w-4 text-[#16D94B]" /> Protocol Architecture & FAQ
             </h2>
             <div className="space-y-3">
               {FAQS.map((item) => {
@@ -51,7 +53,7 @@ export default function SupportPage() {
                 return (
                   <div key={item.q} className="gp-panel-elevated p-4 space-y-1.5">
                     <p className="text-sm font-bold flex items-center gap-2">
-                      <Icon className="h-4 w-4 text-[#7BEA5A]" />
+                      <Icon className="h-4 w-4 text-[#16D94B]" />
                       {item.q}
                     </p>
                     <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -65,21 +67,21 @@ export default function SupportPage() {
 
           <div className="gp-panel p-6 space-y-3">
             <h2 className="text-base font-bold flex items-center gap-2">
-              <HelpCircle className="h-4 w-4 text-[#2DD4BF]" /> Live Backend Endpoints
+              <HelpCircle className="h-4 w-4 text-[#64D2B4]" /> Live Backend Endpoints
             </h2>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              Backend Express routes implemented in <code className="text-[#7BEA5A]">server/src/index.ts</code>:{' '}
-              <code className="text-[#7BEA5A]">GET /api/health</code>,{' '}
-              <code className="text-[#7BEA5A]">GET /api/escrow/info</code>,{' '}
-              <code className="text-[#7BEA5A]">GET /api/bounties</code>,{' '}
-              <code className="text-[#7BEA5A]">POST /api/bounties</code>,{' '}
-              <code className="text-[#7BEA5A]">POST /api/submissions/verify</code>,{' '}
-              <code className="text-[#7BEA5A]">POST /api/submissions/:id/recheck</code>,{' '}
-              <code className="text-[#7BEA5A]">GET /api/submissions/:id/verify-proof</code>,{' '}
-              <code className="text-[#7BEA5A]">POST /api/submissions/:id/appeal</code>,{' '}
-              <code className="text-[#7BEA5A]">GET /api/transactions</code>,{' '}
-              <code className="text-[#7BEA5A]">GET /api/audit</code>, and{' '}
-              <code className="text-[#7BEA5A]">GET /api/stats</code>.
+              Backend Express routes implemented in <code className="text-[#16D94B]">server/src/index.ts</code>:{' '}
+              <code className="text-[#16D94B]">GET /api/health</code>,{' '}
+              <code className="text-[#16D94B]">GET /api/escrow/info</code>,{' '}
+              <code className="text-[#16D94B]">GET /api/bounties</code>,{' '}
+              <code className="text-[#16D94B]">POST /api/bounties</code>,{' '}
+              <code className="text-[#16D94B]">POST /api/submissions/verify</code>,{' '}
+              <code className="text-[#16D94B]">POST /api/submissions/:id/recheck</code>,{' '}
+              <code className="text-[#16D94B]">GET /api/submissions/:id/verify-proof</code>,{' '}
+              <code className="text-[#16D94B]">POST /api/submissions/:id/appeal</code>,{' '}
+              <code className="text-[#16D94B]">GET /api/transactions</code>,{' '}
+              <code className="text-[#16D94B]">GET /api/audit</code>, and{' '}
+              <code className="text-[#16D94B]">GET /api/stats</code>.
             </p>
           </div>
         </div>
@@ -87,7 +89,7 @@ export default function SupportPage() {
         <form onSubmit={handleSubmit} className="lg:col-span-5 gp-panel p-6 space-y-4 h-fit">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-[#7BEA5A]" /> Local Feedback Note
+              <MessageSquare className="h-4 w-4 text-[#16D94B]" /> Local Feedback Note
             </h2>
             <span className="rounded-full border border-[#F5B83D]/50 bg-[#F5B83D]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#F5B83D]">
               Ticketing Soon

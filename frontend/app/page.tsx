@@ -26,6 +26,7 @@ import { useAuditEvents } from '@/hooks/useAudit';
 import { useScrollDirection } from '@/hooks/useScrollDirection';
 import { useSolanaWallet } from '@/hooks/useSolanaWallet';
 import { USE_MOCKS } from '@/lib/api';
+import { LANGUAGE_META, SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/lib/i18n';
 import { EASE_OUT, fadeUp, MOTION_DURATION } from '@/lib/motion';
 import { cn, truncateAddress } from '@/lib/utils';
 
@@ -86,7 +87,7 @@ const DEMO_TICKER_EXAMPLES = [
 ] as const;
 
 export default function LandingPage() {
-  const { theme, toggleTheme } = useAppState();
+  const { theme, toggleTheme, language, setLanguage, t } = useAppState();
   const { isAuthenticated, address, openLoginModal } = useSolanaWallet();
   const { data: auditEvents } = useAuditEvents();
   const { hidden, scrolled, scrollY } = useScrollDirection();
@@ -119,14 +120,6 @@ export default function LandingPage() {
 
   return (
     <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-hidden">
-      {/* Subtle single green corner tint */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div
-          className="absolute -top-48 -left-48 h-[480px] w-[480px] rounded-full opacity-[0.05] blur-[140px]"
-          style={{ background: '#7BEA5A' }}
-        />
-      </div>
-
       {/* Smart Header: auto-hides on scroll down, returns on scroll up, gains border on scroll */}
       <header className="fixed top-0 left-0 right-0 z-30 pointer-events-none">
         <HideOnScroll
@@ -140,16 +133,16 @@ export default function LandingPage() {
             <BrandLogo />
             <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--text-secondary)]">
               <a href="#problems" className="hover:text-[var(--text-primary)] transition-colors">
-                Why GhostProof
+                {t.landing.whyGhostProof}
               </a>
               <a href="#workflow" className="hover:text-[var(--text-primary)] transition-colors">
-                How It Works
+                {t.landing.howItWorks}
               </a>
               <a href="#voice-demo" className="hover:text-[var(--text-primary)] transition-colors">
-                Spoken Verdicts
+                {t.landing.spokenVerdicts}
               </a>
               <Link href="/dashboard" className="hover:text-[var(--text-primary)] transition-colors">
-                Live App
+                {t.landing.liveApp}
               </Link>
             </nav>
 
@@ -159,11 +152,23 @@ export default function LandingPage() {
                   Demo data
                 </span>
               )}
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
+                aria-label="Select language"
+                className="gp-input rounded-full px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+              >
+                {SUPPORTED_LANGUAGES.map((code) => (
+                  <option key={code} value={code}>
+                    {LANGUAGE_META[code].flag} {LANGUAGE_META[code].code}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label="Toggle theme"
-                className="h-9 w-9 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:border-[#7BEA5A] transition-colors"
+                className="h-9 w-9 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:border-white/25 transition-colors"
               >
                 {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
@@ -171,13 +176,13 @@ export default function LandingPage() {
                 href="/connect"
                 className="hidden sm:inline-flex items-center gap-2 gp-btn-secondary px-4 py-2 text-xs font-semibold"
               >
-                Sign In
+                {t.landing.signIn}
               </Link>
               <Link
                 href="/dashboard"
                 className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs font-bold active:scale-[0.97]"
               >
-                Open App
+                {t.landing.openApp}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -194,33 +199,34 @@ export default function LandingPage() {
             animate="visible"
             className="lg:col-span-7"
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#7BEA5A]/40 bg-[#7BEA5A]/10 px-4 py-1.5 text-xs font-semibold text-[#7BEA5A]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#16D94B]/40 bg-[#16D94B]/10 px-4 py-1.5 text-xs font-semibold text-[#16D94B]">
               <Sparkles className="h-3.5 w-3.5" />
-              Live on Solana Devnet · Pollar + Firecrawl + ElevenLabs
+              {t.landing.heroBadge}
             </span>
 
             <h1 className="mt-5 text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-[-0.035em] leading-[1.06]">
-              Verified work. Locked funds.{' '}
-              <span className="gp-text-gradient">Spoken verdicts.</span> No ghosts.
+              {t.landing.heroTitleBefore}
+              <span className="gp-text-gradient">{t.landing.heroTitleHighlight}</span>
+              {t.landing.heroTitleAfter}
             </h1>
 
             <p className="mt-5 text-base sm:text-lg text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-              GhostProof locks freelance escrow on Solana Devnet, verifies live deliverables with a 5-layer prompt-injection-resistant AI referee, speaks every audit aloud via ElevenLabs, and unlocks the final 50% only after persistence checks pass.
+              {t.landing.heroSubtitle}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <button
                 type="button"
                 onClick={openLoginModal}
-                className="inline-flex items-center gap-3 rounded-full border border-[#7BEA5A]/75 bg-[var(--bg-surface)] pl-5 pr-1.5 py-1.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[#7BEA5A] active:scale-[0.97] transition-all"
+                className="inline-flex items-center gap-3 rounded-full border border-white/15 bg-[var(--bg-surface)] pl-5 pr-1.5 py-1.5 text-sm font-semibold text-[var(--text-primary)] hover:border-white/30 active:scale-[0.97] transition-all"
               >
-                <Wallet className="h-4 w-4 text-[#7BEA5A]" />
+                <Wallet className="h-4 w-4 text-[#16D94B]" />
                 <span>
                   {isAuthenticated && address
                     ? `Connected: ${truncateAddress(address)}`
-                    : 'Connect Wallet'}
+                    : t.topbar.connectWallet}
                 </span>
-                <span className="h-8 w-8 rounded-full gp-brand-gradient flex items-center justify-center text-[#0A0A0A]">
+                <span className="h-8 w-8 rounded-full gp-brand-gradient flex items-center justify-center">
                   <ArrowRight className="h-4 w-4" />
                 </span>
               </button>
@@ -229,7 +235,7 @@ export default function LandingPage() {
                 href="/connect"
                 className="gp-btn-secondary inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
               >
-                Choose Role & Demo App
+                {t.landing.chooseRoleCta}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -240,43 +246,43 @@ export default function LandingPage() {
                 <p className="text-xs text-[var(--text-muted)]">Two-Step SOL Split</p>
               </div>
               <div>
-                <p className="text-2xl font-bold gp-hero-num text-[#7BEA5A]">5-Layer</p>
+                <p className="text-2xl font-bold gp-hero-num text-[#16D94B]">5-Layer</p>
                 <p className="text-xs text-[var(--text-muted)]">Anti-Injection Shield</p>
               </div>
               <div>
-                <p className="text-2xl font-bold gp-hero-num text-[#2DD4BF]">~0.4s</p>
+                <p className="text-2xl font-bold gp-hero-num text-[#64D2B4]">~0.4s</p>
                 <p className="text-xs text-[var(--text-muted)]">Solana Slot Time (1–3s TX)</p>
               </div>
             </div>
           </motion.div>
 
-          {/* Hero Lime-to-Mint Showcase Card with Live Audit or Demo Ticker + Verdict Player */}
+          {/* Hero Matte Charcoal Showcase Card with Live Audit or Demo Ticker + Verdict Player */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: MOTION_DURATION.base, ease: EASE_OUT, delay: 0.06 }}
             className="lg:col-span-5 space-y-4"
           >
-            <div className="gp-brand-gradient rounded-[24px] p-6 space-y-4 gp-card-interactive">
+            <div className="gp-panel border-white/15 bg-[#1B1B1B] p-6 space-y-4 gp-card-interactive">
               <div className="flex items-center justify-between">
-                <span className="rounded-full bg-[#0A0A0A]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0A0A0A]">
+                <span className="rounded-full bg-white/[0.06] border border-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                   Solana Devnet Vault
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0A0A0A] px-3 py-1 text-[11px] font-semibold text-[#7BEA5A]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#7BEA5A]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#07C927]/12 border border-[#07C927]/30 px-3 py-1 text-[11px] font-semibold text-[#16D94B]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#07C927]" />
                   {isLiveFeed ? 'Live API Audit Feed' : 'Illustrative Demo Feed'}
                 </span>
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-[#0A0A0A]/75">Two-Step Atomic Release</p>
-                <p className="text-3xl font-extrabold tracking-[-0.03em] text-[#0A0A0A] mt-1">
+                <p className="text-xs font-semibold text-[var(--text-secondary)]">Two-Step Atomic Release</p>
+                <p className="text-3xl font-extrabold tracking-[-0.03em] text-[var(--text-primary)] mt-1">
                   50% On Verify · 50% Persistent
                 </p>
               </div>
 
               {/* Live Verification Feed Ticker */}
-              <div className="rounded-2xl bg-[#0A0A0A] px-3.5 py-2.5 overflow-hidden h-10 flex items-center">
+              <div className="rounded-2xl bg-[#111111] border border-white/[0.07] px-3.5 py-2.5 overflow-hidden h-10 flex items-center">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={currentTicker.label}
@@ -287,13 +293,13 @@ export default function LandingPage() {
                     className="flex items-center gap-2 text-xs font-mono truncate"
                   >
                     {currentTicker.tone === 'pass' ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#7BEA5A] shrink-0" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#16D94B] shrink-0" />
                     ) : (
-                      <ShieldAlert className="h-3.5 w-3.5 text-[#FF5C5C] shrink-0" />
+                      <ShieldAlert className="h-3.5 w-3.5 text-[#FF6B6B] shrink-0" />
                     )}
                     <span
                       className={
-                        currentTicker.tone === 'pass' ? 'text-[#7BEA5A]' : 'text-[#FF5C5C]'
+                        currentTicker.tone === 'pass' ? 'text-[#16D94B]' : 'text-[#FF6B6B]'
                       }
                     >
                       {currentTicker.label}
@@ -303,13 +309,13 @@ export default function LandingPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-1">
-                <div className="rounded-2xl bg-[#0A0A0A]/10 p-3.5">
-                  <p className="text-[11px] font-semibold text-[#0A0A0A]/75">Tranche 1</p>
-                  <p className="text-sm font-bold text-[#0A0A0A] mt-0.5">SPL Memo v2 Proof</p>
+                <div className="gp-panel-elevated p-3.5">
+                  <p className="text-[11px] font-semibold text-[var(--text-secondary)]">Tranche 1</p>
+                  <p className="text-sm font-bold text-[var(--text-primary)] mt-0.5">SPL Memo v2 Proof</p>
                 </div>
-                <div className="rounded-2xl bg-[#0A0A0A]/10 p-3.5">
-                  <p className="text-[11px] font-semibold text-[#0A0A0A]/75">Tranche 2</p>
-                  <p className="text-sm font-bold text-[#0A0A0A] mt-0.5">SHA-256 Fingerprint</p>
+                <div className="gp-panel-elevated p-3.5">
+                  <p className="text-[11px] font-semibold text-[var(--text-secondary)]">Tranche 2</p>
+                  <p className="text-sm font-bold text-[var(--text-primary)] mt-0.5">SHA-256 Fingerprint</p>
                 </div>
               </div>
             </div>
@@ -349,7 +355,7 @@ export default function LandingPage() {
               className="gp-panel gp-card-interactive p-6 flex flex-col justify-between gap-4"
             >
               <div>
-                <span className="inline-flex rounded-full border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 px-3 py-1 text-[11px] font-semibold text-[#7BEA5A]">
+                <span className="inline-flex rounded-full border border-[#16D94B]/45 bg-[#16D94B]/10 px-3 py-1 text-[11px] font-semibold text-[#16D94B]">
                   {p.badge}
                 </span>
                 <h3 className="text-lg font-bold mt-4">{p.title}</h3>
@@ -357,7 +363,7 @@ export default function LandingPage() {
               </div>
               <div
                 className="h-[2px] w-16 rounded-full"
-                style={{ background: 'linear-gradient(90deg, #B6F23A 0%, #2DE0B0 100%)' }}
+                style={{ background: '#07C927' }}
               />
             </div>
           ))}
@@ -384,7 +390,7 @@ export default function LandingPage() {
           <div className="hidden lg:block relative mt-5 h-[2px] w-full bg-white/[0.06] rounded-full overflow-hidden">
             <motion.div
               style={{ scaleX: lineProgress }}
-              className="h-full w-full origin-left gp-brand-gradient"
+              className="h-full w-full origin-left bg-[#07C927]"
             />
           </div>
 
@@ -394,8 +400,8 @@ export default function LandingPage() {
               return (
                 <div key={s.num} className="gp-panel gp-card-interactive p-5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-bold text-[#7BEA5A]">{s.num}</span>
-                    <div className="h-10 w-10 rounded-2xl gp-brand-gradient flex items-center justify-center text-[#0A0A0A]">
+                    <span className="text-xs font-mono font-bold text-[#16D94B]">{s.num}</span>
+                    <div className="h-10 w-10 rounded-2xl bg-[var(--bg-surface-elevated)] border border-white/10 flex items-center justify-center text-[var(--text-primary)]">
                       <Icon className="h-4 w-4" />
                     </div>
                   </div>
@@ -425,7 +431,7 @@ export default function LandingPage() {
             </div>
             <Link
               href="/persistence"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#7BEA5A] hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#16D94B] hover:underline"
             >
               Inspect Persistence Monitor <ArrowRight className="h-4 w-4" />
             </Link>
@@ -461,7 +467,7 @@ export default function LandingPage() {
 
           <div className="gp-panel p-6 sm:p-8 flex flex-col justify-between gap-6">
             <div>
-              <div className="flex items-center gap-2.5 text-[#7BEA5A]">
+              <div className="flex items-center gap-2.5 text-[#16D94B]">
                 <Globe2 className="h-5 w-5" />
                 <span className="text-xs font-bold uppercase tracking-wider">Borderless Solana Devnet Rails</span>
               </div>
@@ -480,7 +486,7 @@ export default function LandingPage() {
               ].map((route) => (
                 <div key={route.city} className="gp-panel-elevated p-3">
                   <p className="text-xs font-semibold">{route.city}</p>
-                  <p className="text-lg font-bold text-[#7BEA5A] tabular-nums mt-1">{route.time}</p>
+                  <p className="text-lg font-bold text-[#16D94B] tabular-nums mt-1">{route.time}</p>
                   <p className="text-[11px] text-[var(--text-muted)]">{route.rail}</p>
                 </div>
               ))}
@@ -488,7 +494,7 @@ export default function LandingPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                <ShieldCheck className="h-4 w-4 text-[#7BEA5A]" />
+                <ShieldCheck className="h-4 w-4 text-[#16D94B]" />
                 <span>Ready to lock your first Solana bounty?</span>
               </div>
               <Link

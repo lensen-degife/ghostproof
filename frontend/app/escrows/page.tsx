@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LayoutGrid, List, Plus, Search } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAppState } from '@/components/providers/AppProviders';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { GlassCard, resolveGlassTheme } from '@/components/ui/GlassCard';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -28,6 +29,7 @@ function EscrowsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialQ = searchParams.get('q') || '';
+  const { t } = useAppState();
   const { data: escrows, isLoading, error, refetch } = useEscrows();
 
   const [query, setQuery] = useState(initialQ);
@@ -114,15 +116,15 @@ function EscrowsContent() {
 
   return (
     <AppShell
-      title="Solana Escrows"
-      subtitle="Live bounties and verification vaults stored in Supabase and settled on Solana Devnet."
+      title={t.pages.escrowsTitle}
+      subtitle={t.pages.escrowsSubtitle}
       actions={
         <Link
           href="/escrows/new"
           className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold"
         >
           <Plus className="h-4 w-4" />
-          Create Escrow
+          {t.nav.createEscrow}
         </Link>
       }
     >
@@ -158,7 +160,7 @@ function EscrowsContent() {
               onClick={() => setViewMode('table')}
               aria-label="Table view"
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${
-                viewMode === 'table' ? 'gp-brand-gradient text-[#0A0A0A]' : 'text-[var(--text-secondary)]'
+                viewMode === 'table' ? 'gp-brand-gradient' : 'text-[var(--text-secondary)]'
               }`}
             >
               <List className="h-3.5 w-3.5" />
@@ -169,7 +171,7 @@ function EscrowsContent() {
               onClick={() => setViewMode('cards')}
               aria-label="Card view"
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${
-                viewMode === 'cards' ? 'gp-brand-gradient text-[#0A0A0A]' : 'text-[var(--text-secondary)]'
+                viewMode === 'cards' ? 'gp-brand-gradient' : 'text-[var(--text-secondary)]'
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -220,7 +222,7 @@ function EscrowsContent() {
                 <StatusBadge status={escrow.status} />
                 <Link
                   href={`/escrows/${escrow.id}`}
-                  className="text-xs font-semibold text-[#7BEA5A] hover:underline"
+                  className="text-xs font-semibold text-[#16D94B] hover:underline"
                 >
                   Open Vault →
                 </Link>

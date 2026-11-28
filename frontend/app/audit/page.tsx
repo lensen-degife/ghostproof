@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Download, Search, Volume2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAppState } from '@/components/providers/AppProviders';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { VerdictPlayer } from '@/components/ui/VerdictPlayer';
 import { useAuditEvents } from '@/hooks/useAudit';
@@ -11,6 +12,7 @@ import { exportToCsv, formatDateTime, truncateAddress } from '@/lib/utils';
 import type { AuditEvent } from '@/types';
 
 export default function AuditPage() {
+  const { t } = useAppState();
   const { data: events, isLoading, error, refetch } = useAuditEvents();
   const [query, setQuery] = useState('');
   const [outcomeFilter, setOutcomeFilter] = useState<'all' | AuditEvent['outcome']>('all');
@@ -78,7 +80,7 @@ export default function AuditPage() {
           <p className="text-sm font-semibold">{row.action}</p>
           <p className="text-xs text-[var(--text-secondary)] max-w-md">{row.detail}</p>
           {row.txHash && (
-            <p className="text-[11px] font-mono text-[#7BEA5A] mt-0.5">
+            <p className="text-[11px] font-mono text-[#16D94B] mt-0.5">
               Tx: {truncateAddress(row.txHash)}
             </p>
           )}
@@ -90,12 +92,12 @@ export default function AuditPage() {
       header: 'Outcome',
       render: (row) => {
         const colors: Record<AuditEvent['outcome'], string> = {
-          released: 'border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 text-[#7BEA5A]',
-          verified: 'border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 text-[#7BEA5A]',
+          released: 'border border-[#16D94B]/45 bg-[#16D94B]/10 text-[#16D94B]',
+          verified: 'border border-[#16D94B]/45 bg-[#16D94B]/10 text-[#16D94B]',
           locked: 'border border-[#F5B83D]/45 bg-[#F5B83D]/10 text-[#F5B83D]',
-          blocked: 'border border-[#FF5C5C]/45 bg-[#FF5C5C]/10 text-[#FF5C5C]',
-          flagged: 'border border-[#FF5C5C]/45 bg-[#FF5C5C]/10 text-[#FF5C5C]',
-          info: 'border border-[#2DD4BF]/45 bg-[#2DD4BF]/10 text-[#2DD4BF]',
+          blocked: 'border border-[#FF6B6B]/45 bg-[#FF6B6B]/10 text-[#FF6B6B]',
+          flagged: 'border border-[#FF6B6B]/45 bg-[#FF6B6B]/10 text-[#FF6B6B]',
+          info: 'border border-[#64D2B4]/45 bg-[#64D2B4]/10 text-[#64D2B4]',
         };
         return (
           <span className={`rounded-full px-3 py-0.5 text-xs font-semibold capitalize ${colors[row.outcome]}`}>
@@ -117,7 +119,7 @@ export default function AuditPage() {
           }}
           className="gp-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
         >
-          <Volume2 className="h-3.5 w-3.5 text-[#7BEA5A]" />
+          <Volume2 className="h-3.5 w-3.5 text-[#16D94B]" />
           Listen
         </button>
       ),
@@ -126,15 +128,15 @@ export default function AuditPage() {
 
   return (
     <AppShell
-      title="Audit Log"
-      subtitle="Cryptographic and spoken audit log of every AI referee check, injection block, and payout."
+      title={t.pages.auditTitle}
+      subtitle={t.pages.auditSubtitle}
       actions={
         <button
           type="button"
           onClick={handleExport}
           className="gp-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold"
         >
-          <Download className="h-4 w-4 text-[#7BEA5A]" />
+          <Download className="h-4 w-4 text-[#16D94B]" />
           Export CSV
         </button>
       }

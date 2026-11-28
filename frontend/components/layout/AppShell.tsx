@@ -38,7 +38,7 @@ export function AppShell({
   backHref,
   children,
 }: AppShellProps) {
-  const { role, setRole } = useAppState();
+  const { role, setRole, t } = useAppState();
   const { scrollY } = useScrollDirection();
 
   useEffect(() => {
@@ -51,14 +51,6 @@ export function AppShell({
     <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-hidden">
       <RouteProgressBar />
       <CommandPalette />
-
-      {/* Single ultra-faint green corner tint */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-        <div
-          className="absolute -top-48 -left-48 h-[460px] w-[460px] rounded-full opacity-[0.05] blur-[140px]"
-          style={{ background: '#7BEA5A' }}
-        />
-      </div>
 
       <Sidebar />
 
@@ -75,9 +67,9 @@ export function AppShell({
             {(breadcrumbs?.length || backHref) && (
               <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
                 {backHref && (
-                  <Link
+                    <Link
                     href={backHref}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-semibold hover:border-[#7BEA5A]/60 hover:text-[var(--text-primary)] transition-colors"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-semibold hover:border-white/25 hover:text-[var(--text-primary)] transition-colors"
                   >
                     <ArrowLeft className="h-3 w-3" />
                     Back
@@ -91,7 +83,7 @@ export function AppShell({
                         {bc.href ? (
                           <Link
                             href={bc.href}
-                            className="hover:text-[#7BEA5A] transition-colors font-medium"
+                            className="hover:text-[var(--text-primary)] transition-colors font-medium"
                           >
                             {bc.label}
                           </Link>
@@ -120,28 +112,28 @@ export function AppShell({
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   {/* Mobile compact role switcher */}
-                  <div className="md:hidden inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-xs">
+                  <div className="md:hidden inline-flex rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-1 text-xs">
                     <button
                       type="button"
                       onClick={() => setRole('client')}
-                      className={`rounded-full px-3 py-1 font-semibold ${
+                      className={`rounded-full px-3 py-1 font-semibold transition-colors ${
                         role === 'client'
-                          ? 'gp-brand-gradient text-[#0A0A0A]'
-                          : 'text-[var(--text-secondary)]'
+                          ? 'gp-brand-gradient'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      Client
+                      {t.nav.client}
                     </button>
                     <button
                       type="button"
                       onClick={() => setRole('freelancer')}
-                      className={`rounded-full px-3 py-1 font-semibold ${
+                      className={`rounded-full px-3 py-1 font-semibold transition-colors ${
                         role === 'freelancer'
-                          ? 'gp-brand-gradient text-[#0A0A0A]'
-                          : 'text-[var(--text-secondary)]'
+                          ? 'gp-brand-gradient'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      Freelancer
+                      {t.nav.freelancer}
                     </button>
                   </div>
                   {actions}

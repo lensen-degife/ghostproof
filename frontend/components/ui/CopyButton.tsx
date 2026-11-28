@@ -43,8 +43,8 @@ export function CopyButton({
         onClick={handleCopy}
         aria-label={`Copy ${value}`}
         className={cn(
-          'inline-flex items-center justify-center gap-1 rounded-full px-1.5 py-1 text-[var(--text-secondary)] hover:text-[#7BEA5A] hover:bg-white/5 active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7BEA5A]',
-          copied && 'text-[#7BEA5A] bg-[#7BEA5A]/10',
+          'inline-flex items-center justify-center gap-1 rounded-full px-1.5 py-1 text-[var(--text-secondary)] hover:text-[#16D94B] hover:bg-white/5 active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16D94B]',
+          copied && 'text-[#16D94B] bg-[#16D94B]/10',
           className
         )}
       >
@@ -58,7 +58,7 @@ export function CopyButton({
               transition={{ duration: MOTION_DURATION.fast, ease: EASE_OUT }}
               className="inline-flex items-center gap-1"
             >
-              <Check className="h-3.5 w-3.5 text-[#7BEA5A]" />
+              <Check className="h-3.5 w-3.5 text-[#16D94B]" />
               {showTextOnCopy && <span className="text-[11px] font-semibold">Copied</span>}
             </motion.span>
           ) : (

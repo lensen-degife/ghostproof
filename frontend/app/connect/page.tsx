@@ -14,7 +14,7 @@ import { cn, isValidSolanaAddress, truncateAddress } from '@/lib/utils';
 
 export default function ConnectPage() {
   const router = useRouter();
-  const { role, setRole } = useAppState();
+  const { role, setRole, t } = useAppState();
   const {
     isAuthenticated,
     isPollarAuthenticated,
@@ -48,27 +48,20 @@ export default function ConnectPage() {
 
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)] p-4 overflow-hidden">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0">
-        <div
-          className="absolute -top-40 -left-40 h-[420px] w-[420px] rounded-full opacity-[0.05] blur-[140px]"
-          style={{ background: '#7BEA5A' }}
-        />
-      </div>
-
       <div className="relative z-10 w-full max-w-xl gp-panel p-6 sm:p-8 space-y-6">
         <div className="flex items-center justify-between">
           <BrandLogo />
           <Link
             href="/"
-            className="text-xs font-medium text-[var(--text-secondary)] hover:text-[#7BEA5A] transition-colors"
+            className="text-xs font-medium text-[var(--text-secondary)] hover:text-[#16D94B] transition-colors"
           >
-            ← Back to home
+            {t.pages.backToHome}
           </Link>
         </div>
 
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 px-3 py-0.5 text-[11px] font-semibold text-[#7BEA5A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#16D94B]/45 bg-[#16D94B]/10 px-3 py-0.5 text-[11px] font-semibold text-[#16D94B]">
               Solana Devnet · Pollar Auth
             </span>
             {USE_MOCKS && (
@@ -77,9 +70,9 @@ export default function ConnectPage() {
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-bold tracking-[-0.02em]">Connect Solana Wallet & Choose Role</h1>
+          <h1 className="text-2xl font-bold tracking-[-0.02em]">{t.pages.connectTitle}</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Sign in with Pollar (Google social wallet or Solana wallet) or paste a Solana Devnet public key.
+            {t.pages.connectSubtitle}
           </p>
         </div>
 
@@ -89,13 +82,13 @@ export default function ConnectPage() {
               1. Pollar Solana Authentication
             </span>
             {isLoading ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2DD4BF]/50 bg-[#2DD4BF]/10 px-2.5 py-0.5 text-xs font-semibold text-[#2DD4BF]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#64D2B4]/50 bg-[#64D2B4]/10 px-2.5 py-0.5 text-xs font-semibold text-[#64D2B4]">
                 <Loader2 className="h-3 w-3 animate-spin" /> Connecting...
               </span>
             ) : isAuthenticated && address ? (
               <div className="flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7BEA5A]/50 bg-[#7BEA5A]/10 px-2.5 py-0.5 text-xs font-semibold text-[#7BEA5A] font-mono">
-                  <span className="h-4 w-4 rounded-full gp-brand-gradient inline-flex items-center justify-center text-[9px] font-extrabold text-[#0A0A0A]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#16D94B]/50 bg-[#16D94B]/10 px-2.5 py-0.5 text-xs font-semibold text-[#16D94B] font-mono">
+                  <span className="h-4 w-4 rounded-full gp-brand-gradient inline-flex items-center justify-center text-[9px] font-extrabold">
                     {address.slice(0, 2)}
                   </span>
                   {truncateAddress(address)}
@@ -105,7 +98,7 @@ export default function ConnectPage() {
                     'rounded-full border px-2 py-0.5 text-[10px] font-bold',
                     networkMismatch
                       ? 'border-[#F5B83D]/55 bg-[#F5B83D]/10 text-[#F5B83D]'
-                      : 'border-[#7BEA5A]/45 bg-[#7BEA5A]/10 text-[#7BEA5A]'
+                      : 'border-[#16D94B]/45 bg-[#16D94B]/10 text-[#16D94B]'
                   )}
                 >
                   {networkMismatch ? 'Wrong Network' : 'Solana Devnet'}
@@ -132,7 +125,7 @@ export default function ConnectPage() {
                   onClick={loginWithGoogle}
                   className="gp-btn-secondary inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold"
                 >
-                  <Globe className="h-4 w-4 text-[#7BEA5A]" />
+                  <Globe className="h-4 w-4 text-[#16D94B]" />
                   Continue with Google
                 </button>
               </>
@@ -178,7 +171,7 @@ export default function ConnectPage() {
               />
               <button
                 type="submit"
-                className="gp-btn-secondary px-4 py-2 text-xs font-semibold text-[#7BEA5A]"
+                className="gp-btn-secondary px-4 py-2 text-xs font-semibold text-[#16D94B]"
               >
                 Use Key
               </button>
@@ -197,11 +190,11 @@ export default function ConnectPage() {
               className={cn(
                 'text-left rounded-[20px] border p-4 transition-colors',
                 role === 'client'
-                  ? 'border-[#7BEA5A] bg-[var(--bg-surface-elevated)]'
+                  ? 'border-[#16D94B] bg-[var(--bg-surface-elevated)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-white/20'
               )}
             >
-              <div className="h-9 w-9 rounded-xl gp-brand-gradient flex items-center justify-center text-[#0A0A0A] mb-3">
+              <div className="h-9 w-9 rounded-xl gp-brand-gradient flex items-center justify-center mb-3">
                 <Briefcase className="h-4 w-4" />
               </div>
               <p className="text-sm font-bold">Client (Payer)</p>
@@ -216,11 +209,11 @@ export default function ConnectPage() {
               className={cn(
                 'text-left rounded-[20px] border p-4 transition-colors',
                 role === 'freelancer'
-                  ? 'border-[#7BEA5A] bg-[var(--bg-surface-elevated)]'
+                  ? 'border-[#16D94B] bg-[var(--bg-surface-elevated)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-white/20'
               )}
             >
-              <div className="h-9 w-9 rounded-xl gp-brand-gradient flex items-center justify-center text-[#0A0A0A] mb-3">
+              <div className="h-9 w-9 rounded-xl gp-brand-gradient flex items-center justify-center mb-3">
                 <Code2 className="h-4 w-4" />
               </div>
               <p className="text-sm font-bold">Freelancer (Builder)</p>
@@ -233,7 +226,7 @@ export default function ConnectPage() {
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
           <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-            <ShieldCheck className="h-4 w-4 text-[#7BEA5A]" />
+            <ShieldCheck className="h-4 w-4 text-[#16D94B]" />
             Connected to live Express + Supabase + Solana Devnet
           </span>
           <button

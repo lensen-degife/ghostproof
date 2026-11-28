@@ -7,9 +7,15 @@ import '@pollar/react/styles.css';
 import { MotionConfig } from 'framer-motion';
 import { Toaster } from 'sonner';
 import type { UserRole, VoiceSettings } from '@/types';
+import {
+  getTranslations,
+  isSupportedLanguage,
+  type SupportedLanguage,
+  type Translations,
+} from '@/lib/i18n';
 
 export type ThemeMode = 'dark' | 'light';
-export type LanguageCode = 'en' | 'es' | 'fr' | 'de';
+export type LanguageCode = SupportedLanguage;
 
 interface AppContextValue {
   theme: ThemeMode;
@@ -20,6 +26,7 @@ interface AppContextValue {
   toggleRole: () => void;
   language: LanguageCode;
   setLanguage: (lang: LanguageCode) => void;
+  t: Translations;
   voiceSettings: VoiceSettings;
   setVoiceSettings: (next: VoiceSettings) => void;
   searchQuery: string;
@@ -68,7 +75,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     const id = requestAnimationFrame(() => {
       const savedTheme = (localStorage.getItem('gp_theme') as ThemeMode) || 'dark';
       const savedRole = (localStorage.getItem('gp_role') as UserRole) || 'client';
-      const savedLang = (localStorage.getItem('gp_lang') as LanguageCode) || 'en';
+      const rawLang = localStorage.getItem('gp_lang');
+      const savedLang: LanguageCode = isSupportedLanguage(rawLang) ? rawLang : 'en';
       const savedVoice = localStorage.getItem('gp_voice');
       const savedCollapsed = localStorage.getItem('gp_sidebar_collapsed') === 'true';
 
@@ -91,8 +99,11 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     root.classList.remove('dark', 'light');
     root.classList.add(theme);
-    localStorage.setItem('gp_theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -110,8 +121,11 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const setTheme = (next: ThemeMode) => setThemeState(next);
-  const toggleTheme = () => setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  const setTheme = (next: ThemeMode) => {
+    setThemeState(next);
+    localStorage.setItem('gp_theme', next);
+  };
+  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
 
   const setRole = (next: UserRole) => {
     setRoleState(next);
@@ -143,6 +157,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     toggleRole,
     language,
     setLanguage,
+    t: getTranslations(language),
     voiceSettings,
     setVoiceSettings,
     searchQuery,
@@ -170,11 +185,11 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
               duration={4000}
               toastOptions={{
                 style: {
-                  background: theme === 'dark' ? '#121212' : '#FFFFFF',
-                  border: '1px solid rgba(123, 234, 90, 0.3)',
-                  color: theme === 'dark' ? '#FFFFFF' : '#0A0A0A',
+                  background: theme === 'dark' ? '#1B1B1B' : '#FFFFFF',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  color: theme === 'dark' ? '#F5F5F5' : '#141414',
                   borderRadius: '18px',
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
+                  boxShadow: '0 12px 32px rgba(0, 0, 0, 0.5)',
                 },
               }}
             />

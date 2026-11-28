@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAppState } from '@/components/providers/AppProviders';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { DefenseMatrixCard } from '@/components/ui/DefenseMatrixCard';
 import { EmptyState, ErrorState } from '@/components/ui/EmptyState';
@@ -23,6 +24,7 @@ import { useAppealSubmission, useDisputes, useEscalateDispute } from '@/hooks/us
 import { formatDateTime, getErrorMessage } from '@/lib/utils';
 
 export default function DisputesPage() {
+  const { t } = useAppState();
   const { data: disputes, isLoading, error, refetch } = useDisputes();
   const escalate = useEscalateDispute();
   const appeal = useAppealSubmission();
@@ -62,8 +64,8 @@ export default function DisputesPage() {
 
   return (
     <AppShell
-      title="Disputes, Appeals & Security Blocks"
-      subtitle="Submit an appeal re-audit after fixing a rejected site, or inspect permanently frozen prompt-injection blocks."
+      title={t.pages.disputesTitle}
+      subtitle={t.pages.disputesSubtitle}
     >
       {isLoading ? (
         <div className="grid gap-4">
@@ -84,7 +86,7 @@ export default function DisputesPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-[#FF5C5C]/10 border border-[#FF5C5C]/40 px-3 py-0.5 text-xs font-semibold text-[#FF5C5C] capitalize">
+                    <span className="rounded-full bg-[#FF6B6B]/10 border border-[#FF6B6B]/40 px-3 py-0.5 text-xs font-semibold text-[#FF6B6B] capitalize">
                       {d.status.replace('_', ' ')}
                     </span>
                     <span className="text-xs text-[var(--text-muted)]">
@@ -93,7 +95,7 @@ export default function DisputesPage() {
                   </div>
                   <Link
                     href={`/escrows/${d.escrowId}`}
-                    className="text-lg font-bold mt-2 inline-block hover:text-[#7BEA5A] transition-colors"
+                    className="text-lg font-bold mt-2 inline-block hover:text-[#16D94B] transition-colors"
                   >
                     {d.escrowTitle}
                   </Link>
@@ -125,7 +127,7 @@ export default function DisputesPage() {
                   <div key={msg.id} className="gp-panel-elevated p-4 space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold flex items-center gap-1.5">
-                        <Bot className="h-3.5 w-3.5 text-[#7BEA5A]" />
+                        <Bot className="h-3.5 w-3.5 text-[#16D94B]" />
                         {msg.senderName}
                       </span>
                       <span className="text-[var(--text-muted)]">{formatDateTime(msg.timestamp)}</span>
@@ -136,7 +138,7 @@ export default function DisputesPage() {
                         href={msg.attachmentUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-[#7BEA5A] hover:underline"
+                        className="inline-flex items-center gap-1 text-xs text-[#16D94B] hover:underline"
                       >
                         Inspect submitted URL <ExternalLink className="h-3 w-3" />
                       </a>
@@ -147,8 +149,8 @@ export default function DisputesPage() {
 
               {/* Appeal / Re-Audit Flow for rejected (non-injection) submissions */}
               {d.canAppeal ? (
-                <div className="gp-panel-elevated p-4 space-y-3 border border-[#7BEA5A]/30">
-                  <p className="text-xs font-bold text-[#7BEA5A]">
+                <div className="gp-panel-elevated p-4 space-y-3 border border-[#16D94B]/30">
+                  <p className="text-xs font-bold text-[#16D94B]">
                     Appeal & Re-Audit Live URL (After Fixing Missing Criteria)
                   </p>
                   <div className="flex flex-col sm:flex-row gap-2.5">
@@ -177,7 +179,7 @@ export default function DisputesPage() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-2xl border border-[#FF5C5C]/35 bg-[#FF5C5C]/10 p-3.5 text-xs text-[#FF5C5C]">
+                <div className="rounded-2xl border border-[#FF6B6B]/35 bg-[#FF6B6B]/10 p-3.5 text-xs text-[#FF6B6B]">
                   Prompt-injection attempts cannot be self-appealed. Funds remain permanently locked unless escalated for manual review.
                 </div>
               )}
@@ -185,20 +187,20 @@ export default function DisputesPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)]">
                 <Link
                   href={`/escrows/${d.escrowId}`}
-                  className="text-xs font-semibold text-[#7BEA5A] hover:underline"
+                  className="text-xs font-semibold text-[#16D94B] hover:underline"
                 >
                   Inspect Escrow Vault →
                 </Link>
 
                 {d.humanEscalationRequested ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2DD4BF]/40 bg-[#2DD4BF]/10 px-3.5 py-1.5 text-xs font-semibold text-[#2DD4BF]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#64D2B4]/40 bg-[#64D2B4]/10 px-3.5 py-1.5 text-xs font-semibold text-[#64D2B4]">
                     <Scale className="h-3.5 w-3.5" /> Escalated for Human Review
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setSelectedId(d.id)}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#FF5C5C]/40 bg-[#FF5C5C]/10 px-4 py-2 text-xs font-semibold text-[#FF5C5C] hover:bg-[#FF5C5C]/20 transition-colors"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#FF6B6B]/40 bg-[#FF6B6B]/10 px-4 py-2 text-xs font-semibold text-[#FF6B6B] hover:bg-[#FF6B6B]/20 transition-colors"
                   >
                     <AlertTriangle className="h-3.5 w-3.5" />
                     Flag for Human Review

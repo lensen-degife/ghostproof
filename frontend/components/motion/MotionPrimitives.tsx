@@ -128,7 +128,7 @@ export function RouteProgressBar() {
           animate={{ opacity: 1, scaleX: routeChanging ? 0.85 : 0.65 }}
           exit={{ opacity: 0, scaleX: 1 }}
           transition={{ duration: MOTION_DURATION.base, ease: EASE_OUT }}
-          className="fixed top-0 left-0 right-0 z-[70] h-[2px] origin-left gp-brand-gradient"
+          className="fixed top-0 left-0 right-0 z-[70] h-[2px] origin-left bg-[#07C927]"
         />
       )}
     </AnimatePresence>
@@ -171,7 +171,7 @@ export function BackToTopButton({ scrollY }: { scrollY: number }) {
           transition={{ duration: MOTION_DURATION.fast, ease: EASE_OUT }}
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Scroll back to top"
-          className="fixed bottom-20 right-5 lg:bottom-6 lg:right-6 z-40 h-11 w-11 rounded-full border border-[#7BEA5A]/50 bg-[var(--bg-surface)] text-[#7BEA5A] flex items-center justify-center hover:border-[#7BEA5A] hover:-translate-y-0.5 active:scale-95 transition-all"
+          className="fixed bottom-20 right-5 lg:bottom-6 lg:right-6 z-40 h-11 w-11 rounded-full border border-[#16D94B]/50 bg-[var(--bg-surface)] text-[#16D94B] flex items-center justify-center hover:border-[#16D94B] hover:-translate-y-0.5 active:scale-95 transition-all"
         >
           <ArrowUp className="h-4 w-4" />
         </motion.button>
@@ -327,7 +327,7 @@ const QUICK_COMMANDS = [
 
 export function CommandPalette() {
   const router = useRouter();
-  const { commandPaletteOpen, setCommandPaletteOpen } = useAppState();
+  const { commandPaletteOpen, setCommandPaletteOpen, t } = useAppState();
   const { data: escrows } = useEscrows();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -355,9 +355,26 @@ export function CommandPalette() {
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const pageMatches = QUICK_COMMANDS.filter(
-      (c) => !q || c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q)
-    ).map((c) => ({
+    const labelMap: Record<string, string> = {
+      '/dashboard': t.nav.dashboard,
+      '/escrows/new': t.nav.createEscrow,
+      '/escrows': t.nav.escrows,
+      '/submit': t.nav.submitWork,
+      '/referee': t.nav.refereeCenter,
+      '/persistence': t.nav.persistence,
+      '/disputes': t.nav.disputes,
+      '/audit': t.nav.auditLog,
+      '/wallet': t.nav.walletPay,
+      '/settings': t.nav.settings,
+    };
+    const pageMatches = QUICK_COMMANDS.map((c) => ({
+      ...c,
+      label: labelMap[c.href] || c.label,
+    }))
+      .filter(
+        (c) => !q || c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q)
+      )
+      .map((c) => ({
       id: `cmd-${c.href}`,
       href: c.href,
       title: c.label,
@@ -385,7 +402,7 @@ export function CommandPalette() {
       }));
 
     return [...escrowMatches, ...pageMatches].slice(0, 10);
-  }, [query, escrows]);
+  }, [query, escrows, t.nav]);
 
   const navigate = (href: string) => {
     setCommandPaletteOpen(false);
@@ -418,7 +435,7 @@ export function CommandPalette() {
             className="relative z-10 w-full max-w-xl gp-modal overflow-hidden"
           >
             <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border-subtle)]">
-              <Search className="h-4 w-4 text-[#7BEA5A] shrink-0" />
+              <Search className="h-4 w-4 text-[#16D94B] shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
@@ -465,12 +482,12 @@ export function CommandPalette() {
                       className={cn(
                         'w-full flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-colors',
                         active
-                          ? 'bg-[var(--bg-surface-elevated)] border border-[#7BEA5A]/45'
+                          ? 'bg-[var(--bg-surface-elevated)] border border-[#16D94B]/45'
                           : 'border border-transparent hover:bg-[var(--bg-surface-elevated)]'
                       )}
                     >
                       <span className="flex items-center gap-3 min-w-0">
-                        <span className="h-8 w-8 shrink-0 rounded-xl bg-white/[0.04] flex items-center justify-center text-[#7BEA5A]">
+                        <span className="h-8 w-8 shrink-0 rounded-xl bg-white/[0.04] flex items-center justify-center text-[#16D94B]">
                           <Icon className="h-4 w-4" />
                         </span>
                         <span className="min-w-0">

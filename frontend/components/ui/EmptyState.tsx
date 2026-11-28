@@ -22,7 +22,7 @@ export function EmptyState({
       )}
     >
       <div className="h-12 w-12 rounded-2xl gp-brand-gradient flex items-center justify-center mb-4">
-        <Icon className="h-6 w-6 text-[#0A0A0A]" />
+        <Icon className="h-6 w-6" />
       </div>
       <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
       <p className="text-sm text-[var(--text-secondary)] max-w-md mt-1.5">{description}</p>
@@ -41,9 +41,9 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="gp-panel flex flex-col items-center justify-center text-center py-10 px-6 border-[#FF5C5C]/35">
-      <div className="h-12 w-12 rounded-2xl border border-[#FF5C5C]/40 bg-[#FF5C5C]/10 flex items-center justify-center mb-4">
-        <AlertCircle className="h-6 w-6 text-[#FF5C5C]" />
+    <div className="gp-panel flex flex-col items-center justify-center text-center py-10 px-6 border-[#FF6B6B]/35">
+      <div className="h-12 w-12 rounded-2xl border border-[#FF6B6B]/40 bg-[#FF6B6B]/10 flex items-center justify-center mb-4">
+        <AlertCircle className="h-6 w-6 text-[#FF6B6B]" />
       </div>
       <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
       <p className="text-sm text-[var(--text-secondary)] max-w-md mt-1.5">

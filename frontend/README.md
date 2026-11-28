@@ -4,6 +4,9 @@
 
 Next.js 16 (App Router) + TypeScript + Tailwind CSS frontend powered by **Pollar (`@pollar/react`)** on **Solana Devnet**.
 
+- **Live Web App:** [https://ghostproof-solana.vercel.app](https://ghostproof-solana.vercel.app)
+- **Live Backend API:** [http://ghostproof-0seo.onrender.com/](http://ghostproof-0seo.onrender.com/)
+
 ## Quick Start
 
 ```bash

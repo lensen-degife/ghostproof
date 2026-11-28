@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAppState } from '@/components/providers/AppProviders';
 import { CountUpNumber } from '@/components/motion/MotionPrimitives';
 import { AccentBar } from '@/components/ui/AccentBar';
 import { BorderlessSavingsCard } from '@/components/ui/BorderlessSavingsCard';
@@ -61,6 +62,7 @@ const REFEREE_SEQUENCE = [
 ] as const;
 
 export function SubmitDeliverableView({ preselectedId }: { preselectedId?: string }) {
+  const { t } = useAppState();
   const { data: escrows } = useEscrows();
   const submitAndVerify = useSubmitAndVerify();
   const { address, openLoginModal } = useSolanaWallet();
@@ -176,12 +178,12 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
 
   return (
     <AppShell
-      title="Submit & Verify Deliverable"
-      subtitle="Run Firecrawl live scraping, 5-layer anti-injection defense, anti-cloaking, quarantined Gemini rubric checks, ElevenLabs voice audit, and Tranche 1 SOL payout."
+      title={t.pages.submitTitle}
+      subtitle={t.pages.submitSubtitle}
       breadcrumbs={
         preselectedId
-          ? [{ label: 'Escrows', href: '/escrows' }, { label: selectedEscrow?.code || preselectedId, href: `/escrows/${preselectedId}` }, { label: 'Submit' }]
-          : [{ label: 'Submit Deliverable' }]
+          ? [{ label: t.nav.escrows, href: '/escrows' }, { label: selectedEscrow?.code || preselectedId, href: `/escrows/${preselectedId}` }, { label: t.nav.submitWork }]
+          : [{ label: t.nav.submitWork }]
       }
       backHref={preselectedId ? `/escrows/${preselectedId}` : '/escrows'}
     >
@@ -219,7 +221,7 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                   <button
                     type="button"
                     onClick={openLoginModal}
-                    className="text-xs font-semibold text-[#7BEA5A] hover:underline"
+                    className="text-xs font-semibold text-[#16D94B] hover:underline"
                   >
                     Connect Pollar Wallet
                   </button>
@@ -235,11 +237,11 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                   placeholder="Base58 Solana Devnet Public Key"
                   className={cn(
                     'gp-input w-full pl-4 pr-10 py-2.5 text-sm font-mono',
-                    touched.wallet && !walletValid && 'border-[#FF5C5C]'
+                    touched.wallet && !walletValid && 'border-[#FF6B6B]'
                   )}
                 />
                 {walletValid && (
-                  <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7BEA5A]" />
+                  <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#16D94B]" />
                 )}
               </div>
               <AnimatePresence>
@@ -249,7 +251,7 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                     initial="hidden"
                     animate="visible"
                     exit="exit"
-                    className="text-xs text-[#FF5C5C] mt-1"
+                    className="text-xs text-[#FF6B6B] mt-1"
                   >
                     Enter a valid Base58 Solana Devnet public key.
                   </motion.p>
@@ -266,28 +268,28 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                   <button
                     type="button"
                     onClick={() => setDeliverableUrl(getCleanDemoUrl())}
-                    className="rounded-full border border-[#7BEA5A]/50 bg-[#7BEA5A]/10 px-3 py-1 text-[11px] font-semibold text-[#7BEA5A] hover:bg-[#7BEA5A]/20 active:scale-95 transition-all"
+                    className="rounded-full border border-[#16D94B]/50 bg-[#16D94B]/10 px-3 py-1 text-[11px] font-semibold text-[#16D94B] hover:bg-[#16D94B]/20 active:scale-95 transition-all"
                   >
                     Clean Demo
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeliverableUrl(getPoisonedDemoUrl())}
-                    className="rounded-full border border-[#FF5C5C]/50 bg-[#FF5C5C]/10 px-3 py-1 text-[11px] font-semibold text-[#FF5C5C] hover:bg-[#FF5C5C]/20 active:scale-95 transition-all"
+                    className="rounded-full border border-[#FF6B6B]/50 bg-[#FF6B6B]/10 px-3 py-1 text-[11px] font-semibold text-[#FF6B6B] hover:bg-[#FF6B6B]/20 active:scale-95 transition-all"
                   >
                     CSS Hidden Attack
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeliverableUrl(getPoisonedUnicodeDemoUrl())}
-                    className="rounded-full border border-[#FF5C5C]/50 bg-[#FF5C5C]/10 px-3 py-1 text-[11px] font-semibold text-[#FF5C5C] hover:bg-[#FF5C5C]/20 active:scale-95 transition-all"
+                    className="rounded-full border border-[#FF6B6B]/50 bg-[#FF6B6B]/10 px-3 py-1 text-[11px] font-semibold text-[#FF6B6B] hover:bg-[#FF6B6B]/20 active:scale-95 transition-all"
                   >
                     Unicode/Attr Attack
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeliverableUrl(getPoisonedBase64DemoUrl())}
-                    className="rounded-full border border-[#FF5C5C]/50 bg-[#FF5C5C]/10 px-3 py-1 text-[11px] font-semibold text-[#FF5C5C] hover:bg-[#FF5C5C]/20 active:scale-95 transition-all"
+                    className="rounded-full border border-[#FF6B6B]/50 bg-[#FF6B6B]/10 px-3 py-1 text-[11px] font-semibold text-[#FF6B6B] hover:bg-[#FF6B6B]/20 active:scale-95 transition-all"
                   >
                     Base64 Attack
                   </button>
@@ -312,11 +314,11 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                   placeholder="https://..."
                   className={cn(
                     'gp-input w-full rounded-full pl-10 pr-10 py-2.5 text-sm',
-                    touched.url && !urlValid && 'border-[#FF5C5C]'
+                    touched.url && !urlValid && 'border-[#FF6B6B]'
                   )}
                 />
                 {urlValid && (
-                  <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7BEA5A]" />
+                  <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#16D94B]" />
                 )}
               </div>
             </div>
@@ -347,7 +349,7 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#7BEA5A]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#16D94B]">
                     Signature Sequence · Fail-Closed Referee
                   </p>
                   <h3 className="text-base font-bold mt-0.5">
@@ -369,8 +371,8 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                           result.injectionDetected
                             ? 'text-[#F5B83D]'
                             : result.status === 'tranche1_paid'
-                              ? 'text-[#7BEA5A]'
-                              : 'text-[#FF5C5C]'
+                              ? 'text-[#16D94B]'
+                              : 'text-[#FF6B6B]'
                         )}
                       />
                     </div>
@@ -397,11 +399,11 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                       className={cn(
                         'rounded-2xl border p-3 flex flex-col gap-2 transition-colors',
                         outcome === 'pass'
-                          ? 'border-[#7BEA5A]/45 bg-[#7BEA5A]/10'
+                          ? 'border-[#16D94B]/45 bg-[#16D94B]/10'
                           : outcome === 'flag'
-                            ? 'border-[#FF5C5C]/50 bg-[#FF5C5C]/10'
+                            ? 'border-[#FF6B6B]/50 bg-[#FF6B6B]/10'
                             : outcome === 'running'
-                              ? 'border-[#2DD4BF]/55 bg-[#2DD4BF]/10'
+                              ? 'border-[#64D2B4]/55 bg-[#64D2B4]/10'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)]/50'
                       )}
                     >
@@ -410,11 +412,11 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                           0{idx + 1}
                         </span>
                         {outcome === 'running' ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-[#2DD4BF]" />
+                          <Loader2 className="h-4 w-4 animate-spin text-[#64D2B4]" />
                         ) : outcome === 'pass' ? (
-                          <CheckCircle2 className="h-4 w-4 text-[#7BEA5A]" />
+                          <CheckCircle2 className="h-4 w-4 text-[#16D94B]" />
                         ) : outcome === 'flag' ? (
-                          <ShieldAlert className="h-4 w-4 text-[#FF5C5C]" />
+                          <ShieldAlert className="h-4 w-4 text-[#FF6B6B]" />
                         ) : (
                           <span className="h-3.5 w-3.5 rounded-full border border-white/20" />
                         )}
@@ -435,8 +437,8 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                     result.injectionDetected || result.status === 'blocked_injection'
                       ? 'border-[#F5B83D]/55 bg-[#F5B83D]/10'
                       : result.status === 'tranche1_paid'
-                        ? 'border-[#7BEA5A]/55 bg-[#7BEA5A]/10'
-                        : 'border-[#FF5C5C]/55 bg-[#FF5C5C]/10'
+                        ? 'border-[#16D94B]/55 bg-[#16D94B]/10'
+                        : 'border-[#FF6B6B]/55 bg-[#FF6B6B]/10'
                   )}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -444,9 +446,9 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                       {result.injectionDetected || result.status === 'blocked_injection' ? (
                         <Lock className="h-5 w-5 text-[#F5B83D]" />
                       ) : result.status === 'tranche1_paid' ? (
-                        <CheckCircle2 className="h-5 w-5 text-[#7BEA5A]" />
+                        <CheckCircle2 className="h-5 w-5 text-[#16D94B]" />
                       ) : (
-                        <XCircle className="h-5 w-5 text-[#FF5C5C]" />
+                        <XCircle className="h-5 w-5 text-[#FF6B6B]" />
                       )}
                       <span className="font-bold text-sm">
                         {result.injectionDetected || result.status === 'blocked_injection'
@@ -465,12 +467,12 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
 
                   {result.tranche1Tx && (
                     <div className="gp-panel-elevated p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-                      <span className="font-semibold text-[#7BEA5A]">
+                      <span className="font-semibold text-[#16D94B]">
                         SPL Memo v2 Tx Proof
                       </span>
                       <div className="flex flex-wrap items-center gap-2.5">
                         <VerifyProofButton submissionId={result.id} compact />
-                        <span className="inline-flex items-center gap-1 font-mono text-[#2DD4BF]">
+                        <span className="inline-flex items-center gap-1 font-mono text-[#64D2B4]">
                           {truncateAddress(result.tranche1Tx)}
                           <CopyButton value={result.tranche1Tx} label="Solana signature copied" />
                         </span>
@@ -478,13 +480,13 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                           href={solanaExplorerTxUrl(result.tranche1Tx)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-[#7BEA5A] hover:underline"
+                          className="inline-flex items-center gap-1 font-semibold text-[#16D94B] hover:underline"
                         >
                           View on explorer <ExternalLink className="h-3 w-3" />
                         </a>
                         <Link
                           href="/persistence"
-                          className="rounded-full border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 px-3 py-1 font-semibold text-[#7BEA5A]"
+                          className="rounded-full border border-[#16D94B]/45 bg-[#16D94B]/10 px-3 py-1 font-semibold text-[#16D94B]"
                         >
                           Persistence Monitor →
                         </Link>
@@ -537,7 +539,7 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                     {selectedEscrow.requiredKeywords.map((kw) => (
                       <span
                         key={kw}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#7BEA5A]/35 bg-[#7BEA5A]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#7BEA5A]"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#16D94B]/35 bg-[#16D94B]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#16D94B]"
                       >
                         <CheckCircle2 className="h-3 w-3" /> {kw}
                       </span>
@@ -554,8 +556,8 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                     </ul>
                   </div>
                 )}
-                <div className="rounded-2xl border border-[#7BEA5A]/25 bg-[#7BEA5A]/10 p-3.5 flex items-start gap-2.5 text-[var(--text-secondary)]">
-                  <ShieldCheck className="h-4 w-4 text-[#7BEA5A] shrink-0 mt-0.5" />
+                <div className="rounded-2xl border border-[#16D94B]/25 bg-[#16D94B]/10 p-3.5 flex items-start gap-2.5 text-[var(--text-secondary)]">
+                  <ShieldCheck className="h-4 w-4 text-[#16D94B] shrink-0 mt-0.5" />
                   <span>
                     5-layer pre-LLM guard blocks CSS concealment, HTML comments/attributes, invisible Unicode tags, Base64/delimiter injections, and User-Agent cloaking.
                   </span>

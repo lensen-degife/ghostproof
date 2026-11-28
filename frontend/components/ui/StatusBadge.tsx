@@ -32,17 +32,17 @@ const ESCROW_STATUS_META: Record<
   },
   submitted: {
     label: 'Submitted',
-    classes: 'border-[#2DD4BF]/60 bg-[#2DD4BF]/10 text-[#2DD4BF]',
+    classes: 'border-[#64D2B4]/60 bg-[#64D2B4]/10 text-[#64D2B4]',
     icon: Sparkles,
   },
   verifying: {
     label: 'Verifying',
-    classes: 'border-[#2DD4BF]/60 bg-[#2DD4BF]/10 text-[#2DD4BF]',
+    classes: 'border-[#64D2B4]/60 bg-[#64D2B4]/10 text-[#64D2B4]',
     icon: Loader2,
   },
   partially_released: {
     label: 'Released',
-    classes: 'border-[#7BEA5A]/60 bg-[#7BEA5A]/10 text-[#7BEA5A]',
+    classes: 'border-[#16D94B]/60 bg-[#16D94B]/10 text-[#16D94B]',
     icon: CheckCircle2,
   },
   persistence_check: {
@@ -57,12 +57,12 @@ const ESCROW_STATUS_META: Record<
   },
   disputed: {
     label: 'Disputed',
-    classes: 'border-[#FF5C5C]/60 bg-[#FF5C5C]/10 text-[#FF5C5C]',
+    classes: 'border-[#FF6B6B]/60 bg-[#FF6B6B]/10 text-[#FF6B6B]',
     icon: AlertTriangle,
   },
   failed: {
     label: 'Failed',
-    classes: 'border-[#FF5C5C]/60 bg-[#FF5C5C]/10 text-[#FF5C5C]',
+    classes: 'border-[#FF6B6B]/60 bg-[#FF6B6B]/10 text-[#FF6B6B]',
     icon: XCircle,
   },
 };
@@ -73,12 +73,12 @@ const VERDICT_META: Record<
 > = {
   approved: {
     label: 'Verified',
-    classes: 'border-[#7BEA5A]/60 bg-[#7BEA5A]/10 text-[#7BEA5A]',
+    classes: 'border-[#16D94B]/60 bg-[#16D94B]/10 text-[#16D94B]',
     icon: CheckCircle2,
   },
   rejected: {
     label: 'Rejected',
-    classes: 'border-[#FF5C5C]/60 bg-[#FF5C5C]/10 text-[#FF5C5C]',
+    classes: 'border-[#FF6B6B]/60 bg-[#FF6B6B]/10 text-[#FF6B6B]',
     icon: XCircle,
   },
   held: {

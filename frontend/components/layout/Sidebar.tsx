@@ -44,18 +44,18 @@ export function BrandLogo({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <Link
       href="/dashboard"
-      className="flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7BEA5A]"
+      className="flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
     >
-      <div className="h-9 w-9 shrink-0 rounded-xl gp-brand-gradient flex items-center justify-center">
+      <div className="h-9 w-9 shrink-0 rounded-xl bg-[#242426] border border-white/10 flex items-center justify-center">
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
           <path
             d="M12 2.5L19.5 6.2V12.2C19.5 16.8 16.3 20.4 12 21.6C7.7 20.4 4.5 16.8 4.5 12.2V6.2L12 2.5Z"
-            fill="#0A0A0A"
+            fill="#F5F5F5"
           />
           <path
             d="M9.3 12.2L11.2 14.1L15 9.9"
-            stroke="#7BEA5A"
-            strokeWidth="2.2"
+            stroke="#07C927"
+            strokeWidth="2.3"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -66,7 +66,7 @@ export function BrandLogo({ collapsed = false }: { collapsed?: boolean }) {
           <span className="text-lg font-extrabold tracking-[-0.03em] text-[var(--text-primary)]">
             GhostProof
           </span>
-          <span className="text-[10px] font-semibold tracking-widest uppercase text-[#7BEA5A] mt-0.5">
+          <span className="text-[10px] font-semibold tracking-widest uppercase text-[var(--text-secondary)] mt-0.5">
             Solana Escrow
           </span>
         </div>
@@ -84,6 +84,7 @@ export function Sidebar() {
     setMobileMenuOpen,
     role,
     setRole,
+    t,
   } = useAppState();
   const { data: escrows } = useEscrows();
   const { data: disputes } = useDisputes();
@@ -147,30 +148,30 @@ export function Sidebar() {
 
   const sections: { label: string; items: NavItem[] }[] = [
     {
-      label: 'PAGES',
+      label: t.nav.pages,
       items: [
-        { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { href: '/escrows', label: 'Escrows', icon: FileCheck2, badge: activeEscrowsCount },
-        { href: '/escrows/new', label: 'Create Escrow', icon: FilePlus2 },
-        { href: '/submit', label: 'Submit Work', icon: UploadCloud },
-        { href: '/wallet', label: 'Wallet & Pay', icon: Wallet },
+        { href: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
+        { href: '/escrows', label: t.nav.escrows, icon: FileCheck2, badge: activeEscrowsCount },
+        { href: '/escrows/new', label: t.nav.createEscrow, icon: FilePlus2 },
+        { href: '/submit', label: t.nav.submitWork, icon: UploadCloud },
+        { href: '/wallet', label: t.nav.walletPay, icon: Wallet },
       ],
     },
     {
-      label: 'AI REFEREE',
+      label: t.nav.aiReferee,
       items: [
-        { href: '/referee', label: 'Referee Center', icon: ShieldCheck },
-        { href: '/persistence', label: 'Persistence', icon: Activity },
-        { href: '/disputes', label: 'Disputes', icon: Scale, badge: openDisputesCount },
-        { href: '/audit', label: 'Audit Log', icon: ScrollText },
+        { href: '/referee', label: t.nav.refereeCenter, icon: ShieldCheck },
+        { href: '/persistence', label: t.nav.persistence, icon: Activity },
+        { href: '/disputes', label: t.nav.disputes, icon: Scale, badge: openDisputesCount },
+        { href: '/audit', label: t.nav.auditLog, icon: ScrollText },
       ],
     },
     {
-      label: 'SUPPORT',
+      label: t.nav.support,
       items: [
-        { href: '/notifications', label: 'Notifications', icon: Bell, badge: unreadNotifsCount },
-        { href: '/settings', label: 'Settings', icon: Settings },
-        { href: '/support', label: 'Help & Docs', icon: HelpCircle },
+        { href: '/notifications', label: t.nav.notifications, icon: Bell, badge: unreadNotifsCount },
+        { href: '/settings', label: t.nav.settings, icon: Settings },
+        { href: '/support', label: t.nav.helpDocs, icon: HelpCircle },
       ],
     },
   ];
@@ -203,7 +204,7 @@ export function Sidebar() {
                 type="button"
                 onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
                 aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="h-7 w-7 shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[#7BEA5A]/50 transition-colors"
+                className="h-7 w-7 shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[#16D94B]/50 transition-colors"
               >
                 {collapsed ? (
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -259,7 +260,7 @@ export function Sidebar() {
                             className={cn(
                               'h-4 w-4 shrink-0',
                               active
-                                ? 'text-[#7BEA5A]'
+                                ? 'text-[var(--text-primary)]'
                                 : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
                             )}
                           />
@@ -269,10 +270,10 @@ export function Sidebar() {
                         {!collapsed && item.badge !== undefined && item.badge > 0 && (
                           <span
                             className={cn(
-                              'rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums shrink-0',
+                              'rounded-md px-2 py-0.5 text-[10px] font-bold tabular-nums shrink-0',
                               active
-                                ? 'bg-[#7BEA5A]/15 text-[#7BEA5A]'
-                                : 'bg-white/[0.06] text-[var(--text-secondary)]'
+                                ? 'bg-[#07C927]/20 text-[#16D94B]'
+                                : 'bg-white/[0.07] text-[var(--text-secondary)]'
                             )}
                           >
                             {item.badge}
@@ -307,7 +308,7 @@ export function Sidebar() {
                 <Link
                   href="/"
                   aria-label="View public overview"
-                  className="h-9 w-9 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[#7BEA5A] hover:border-[#7BEA5A]/60 transition-colors"
+                  className="h-9 w-9 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-white/25 transition-colors"
                 >
                   <Sparkles className="h-4 w-4" />
                 </Link>
@@ -321,7 +322,7 @@ export function Sidebar() {
                   type="button"
                   onClick={() => setRole(role === 'client' ? 'freelancer' : 'client')}
                   aria-label="Toggle active role"
-                  className="h-10 w-10 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[#7BEA5A] hover:border-[#7BEA5A]/60"
+                  className="h-10 w-10 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] flex items-center justify-center text-[var(--text-primary)] hover:border-[#07C927] transition-colors"
                 >
                   {role === 'client' ? <UserCheck className="h-4 w-4" /> : <Briefcase className="h-4 w-4" />}
                 </button>
@@ -332,14 +333,16 @@ export function Sidebar() {
               <div
                 role="group"
                 aria-label="Switch active workspace role"
-                className="relative grid grid-cols-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-xs"
+                className="relative grid grid-cols-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-1 text-xs"
               >
                 <button
                   type="button"
                   onClick={() => setRole('client')}
                   className={cn(
-                    'relative z-10 rounded-full py-1.5 font-semibold transition-colors',
-                    role === 'client' ? 'text-[#0A0A0A]' : 'text-[var(--text-secondary)]'
+                    'relative z-10 rounded-full py-1.5 font-semibold transition-colors cursor-pointer',
+                    role === 'client'
+                      ? 'text-[var(--on-brand)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   )}
                 >
                   {role === 'client' && (
@@ -349,14 +352,16 @@ export function Sidebar() {
                       className="gp-brand-gradient absolute inset-0 -z-10 rounded-full"
                     />
                   )}
-                  Client
+                  {t.nav.client}
                 </button>
                 <button
                   type="button"
                   onClick={() => setRole('freelancer')}
                   className={cn(
-                    'relative z-10 rounded-full py-1.5 font-semibold transition-colors',
-                    role === 'freelancer' ? 'text-[#0A0A0A]' : 'text-[var(--text-secondary)]'
+                    'relative z-10 rounded-full py-1.5 font-semibold transition-colors cursor-pointer',
+                    role === 'freelancer'
+                      ? 'text-[var(--on-brand)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   )}
                 >
                   {role === 'freelancer' && (
@@ -366,37 +371,37 @@ export function Sidebar() {
                       className="gp-brand-gradient absolute inset-0 -z-10 rounded-full"
                     />
                   )}
-                  Freelancer
+                  {t.nav.freelancer}
                 </button>
               </div>
 
               <div className="rounded-[18px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
                 <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
-                  <span>Fail-Closed Guard</span>
+                  <span>{t.nav.failClosedGuard}</span>
                   <span
                     className={cn(
                       'inline-flex items-center gap-1.5 text-[10px]',
-                      healthError ? 'text-[#FF5C5C]' : 'text-[#7BEA5A]'
+                      healthError ? 'text-[#FF6B6B]' : 'text-[#16D94B]'
                     )}
                   >
                     <span
                       className={cn(
                         'h-2 w-2 rounded-full',
-                        healthError ? 'bg-[#FF5C5C]' : 'bg-[#7BEA5A]'
+                        healthError ? 'bg-[#FF6B6B]' : 'bg-[#07C927]'
                       )}
                     />
                     {healthError ? 'API Offline' : healthData?.ok ? 'Online' : 'Guard Ready'}
                   </span>
                 </div>
                 <p className="text-[11px] text-[var(--text-secondary)] mt-1 leading-relaxed">
-                  5-layer guard keeps 100% of SOL safe.
+                  {t.nav.guardDesc}
                 </p>
                 <Link
                   href="/"
                   onClick={() => isMobile && setMobileMenuOpen(false)}
-                  className="mt-2 inline-flex items-center text-[11px] font-semibold text-[#7BEA5A] hover:underline"
+                  className="mt-2 inline-flex items-center text-[11px] font-semibold text-[var(--text-primary)] hover:text-[#16D94B] transition-colors"
                 >
-                  View public overview →
+                  {t.nav.viewPublicOverview}
                 </Link>
               </div>
             </>

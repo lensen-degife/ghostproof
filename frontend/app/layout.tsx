@@ -41,7 +41,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`dark ${jakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col selection:bg-[#7BEA5A]/30 selection:text-white">
+      <body className="min-h-full flex flex-col selection:bg-[#07C927]/25 selection:text-white">
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

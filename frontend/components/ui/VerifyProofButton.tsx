@@ -34,13 +34,13 @@ export function VerifyProofButton({
 
   if (result) {
     return (
-      <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 px-3.5 py-1.5 text-xs">
+      <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#16D94B]/45 bg-[#16D94B]/10 px-3.5 py-1.5 text-xs">
         {result.verifiedOnChain ? (
-          <CheckCircle2 className="h-3.5 w-3.5 text-[#7BEA5A] shrink-0" />
+          <CheckCircle2 className="h-3.5 w-3.5 text-[#16D94B] shrink-0" />
         ) : (
           <XCircle className="h-3.5 w-3.5 text-[#F5B83D] shrink-0" />
         )}
-        <span className="font-semibold text-[#7BEA5A]">
+        <span className="font-semibold text-[#16D94B]">
           {result.verifiedOnChain ? 'On-Chain Receipt Verified' : 'Memo Mismatch'}
         </span>
         {result.slot && <span className="font-mono text-[11px] text-[var(--text-muted)]">Slot #{result.slot}</span>}
@@ -53,7 +53,7 @@ export function VerifyProofButton({
           href={result.explorerUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-[#2DD4BF] hover:underline"
+          className="inline-flex items-center gap-1 text-[#64D2B4] hover:underline"
         >
           Explorer <ExternalLink className="h-3 w-3" />
         </a>
@@ -66,7 +66,7 @@ export function VerifyProofButton({
       type="button"
       onClick={handleVerify}
       disabled={verifyProof.isPending}
-      className="gp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#7BEA5A]"
+      className="gp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#16D94B]"
     >
       {verifyProof.isPending ? (
         <Loader2 className="h-3.5 w-3.5 animate-spin" />

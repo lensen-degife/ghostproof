@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Bot, CheckCircle2, ExternalLink, ShieldAlert, XCircle } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAppState } from '@/components/providers/AppProviders';
 import { AccentBar } from '@/components/ui/AccentBar';
 import { DefenseMatrixCard } from '@/components/ui/DefenseMatrixCard';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -25,6 +26,7 @@ const PIPELINE_STEPS = [
 function RefereeCenterContent() {
   const searchParams = useSearchParams();
   const initialId = searchParams.get('escrowId') || '';
+  const { t } = useAppState();
   const { data: escrows } = useEscrows();
   const [selectedId, setSelectedId] = useState(initialId);
 
@@ -42,8 +44,8 @@ function RefereeCenterContent() {
 
   return (
     <AppShell
-      title="Referee & Verification Center"
-      subtitle="Inspect the 5-layer defense matrix, quarantined rubric breakdown, ElevenLabs voice verdict, and on-chain SPL Memo proof."
+      title={t.pages.refereeTitle}
+      subtitle={t.pages.refereeSubtitle}
     >
       <div className="gp-panel p-5 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex-1 max-w-xl">
@@ -73,7 +75,7 @@ function RefereeCenterContent() {
 
       <div className="gp-panel p-5 mb-6">
         <h2 className="text-sm font-bold mb-4 flex items-center gap-2">
-          <Bot className="h-4 w-4 text-[#7BEA5A]" />
+          <Bot className="h-4 w-4 text-[#16D94B]" />
           Rule-of-Two Quarantined Verification Pipeline
         </h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -82,12 +84,12 @@ function RefereeCenterContent() {
               key={label}
               className={`rounded-2xl border p-3.5 flex items-center gap-3 ${
                 verdict
-                  ? 'border-[#7BEA5A]/40 bg-[#7BEA5A]/10'
+                  ? 'border-[#16D94B]/40 bg-[#16D94B]/10'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)]'
               }`}
             >
               {verdict ? (
-                <CheckCircle2 className="h-4 w-4 text-[#7BEA5A] shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-[#16D94B] shrink-0" />
               ) : (
                 <span className="h-4 w-4 rounded-full border border-white/20 shrink-0" />
               )}
@@ -117,11 +119,11 @@ function RefereeCenterContent() {
                   className="gp-panel-elevated p-3.5 flex items-start gap-3"
                 >
                   {chk.status === 'passed' ? (
-                    <CheckCircle2 className="h-4 w-4 text-[#7BEA5A] mt-0.5 shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-[#16D94B] mt-0.5 shrink-0" />
                   ) : chk.status === 'warning' ? (
                     <ShieldAlert className="h-4 w-4 text-[#F5B83D] mt-0.5 shrink-0" />
                   ) : (
-                    <XCircle className="h-4 w-4 text-[#FF5C5C] mt-0.5 shrink-0" />
+                    <XCircle className="h-4 w-4 text-[#FF6B6B] mt-0.5 shrink-0" />
                   )}
                   <div>
                     <p className="text-xs font-bold">{chk.name}</p>
@@ -137,10 +139,10 @@ function RefereeCenterContent() {
               <AccentBar
                 color={
                   verdict.decision === 'approved'
-                    ? '#7BEA5A'
+                    ? '#16D94B'
                     : verdict.decision === 'held'
                       ? '#F5B83D'
-                      : '#FF5C5C'
+                      : '#FF6B6B'
                 }
               />
               <div className="flex items-center justify-between">
@@ -172,7 +174,7 @@ function RefereeCenterContent() {
                         href={solanaExplorerTxUrl(selectedEscrow.tranche1Tx)}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-mono text-[#2DD4BF] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-mono text-[#64D2B4] hover:underline"
                       >
                         Solana Tranche 1: {truncateAddress(selectedEscrow.tranche1Tx)}
                         <ExternalLink className="h-3 w-3" />

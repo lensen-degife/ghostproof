@@ -17,9 +17,9 @@ export default function GlobalError({
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)] p-4">
-      <div className="gp-panel max-w-md w-full p-8 text-center space-y-4 border-[#FF5C5C]/35">
-        <div className="h-14 w-14 rounded-2xl bg-[#FF5C5C]/15 border border-[#FF5C5C]/35 flex items-center justify-center mx-auto">
-          <AlertTriangle className="h-7 w-7 text-[#FF5C5C]" />
+      <div className="gp-panel max-w-md w-full p-8 text-center space-y-4 border-[#FF6B6B]/35">
+        <div className="h-14 w-14 rounded-2xl bg-[#FF6B6B]/15 border border-[#FF6B6B]/35 flex items-center justify-center mx-auto">
+          <AlertTriangle className="h-7 w-7 text-[#FF6B6B]" />
         </div>
         <h1 className="text-xl font-bold">Fail-Closed UI Recovery</h1>
         <p className="text-sm text-[var(--text-secondary)]">

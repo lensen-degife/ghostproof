@@ -9,7 +9,7 @@ export function RubricMatrixCard({ criteria }: { criteria: CriterionResult[] }) 
     <div className="gp-panel p-5 space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold">Auditable Rubric Breakdown</h3>
-        <span className="rounded-full border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 px-3 py-0.5 text-xs font-semibold text-[#7BEA5A] tabular-nums">
+        <span className="rounded-full border border-[#16D94B]/45 bg-[#16D94B]/10 px-3 py-0.5 text-xs font-semibold text-[#16D94B] tabular-nums">
           {passed}/{criteria.length} Passed
         </span>
       </div>
@@ -20,24 +20,24 @@ export function RubricMatrixCard({ criteria }: { criteria: CriterionResult[] }) 
             key={idx}
             className={`rounded-2xl border p-3.5 space-y-2 ${
               item.satisfied
-                ? 'border-[#7BEA5A]/30 bg-[#7BEA5A]/[0.05]'
-                : 'border-[#FF5C5C]/35 bg-[#FF5C5C]/[0.05]'
+                ? 'border-[#16D94B]/30 bg-[#16D94B]/[0.05]'
+                : 'border-[#FF6B6B]/35 bg-[#FF6B6B]/[0.05]'
             }`}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-start gap-2">
                 {item.satisfied ? (
-                  <CheckCircle2 className="h-4 w-4 text-[#7BEA5A] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="h-4 w-4 text-[#16D94B] shrink-0 mt-0.5" />
                 ) : (
-                  <XCircle className="h-4 w-4 text-[#FF5C5C] shrink-0 mt-0.5" />
+                  <XCircle className="h-4 w-4 text-[#FF6B6B] shrink-0 mt-0.5" />
                 )}
                 <p className="text-xs sm:text-sm font-semibold">{item.criterion}</p>
               </div>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase shrink-0 ${
                   item.satisfied
-                    ? 'border-[#7BEA5A]/50 text-[#7BEA5A]'
-                    : 'border-[#FF5C5C]/50 text-[#FF5C5C]'
+                    ? 'border-[#16D94B]/50 text-[#16D94B]'
+                    : 'border-[#FF6B6B]/50 text-[#FF6B6B]'
                 }`}
               >
                 {item.satisfied ? 'PASS' : 'FAIL'}
@@ -45,7 +45,7 @@ export function RubricMatrixCard({ criteria }: { criteria: CriterionResult[] }) 
             </div>
 
             {item.quote && (
-              <blockquote className="rounded-xl border-l-2 border-[#7BEA5A] bg-[#0B0B0B] px-3 py-1.5 text-xs font-mono text-[var(--text-secondary)]">
+              <blockquote className="rounded-xl border-l-2 border-[#16D94B] bg-[#141414] px-3 py-1.5 text-xs font-mono text-[var(--text-secondary)]">
                 “{item.quote}”
               </blockquote>
             )}

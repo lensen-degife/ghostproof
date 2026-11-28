@@ -47,13 +47,13 @@ function TxProofRow({ label, txHash }: { label: string; txHash: string }) {
     <div className="flex items-center justify-between">
       <span className="text-[var(--text-muted)]">{label}</span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="font-mono text-[#7BEA5A]">{truncateAddress(txHash)}</span>
+        <span className="font-mono text-[#16D94B]">{truncateAddress(txHash)}</span>
         <CopyButton value={txHash} label={`${label} signature copied`} />
         <a
           href={solanaExplorerTxUrl(txHash)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 font-semibold text-[#2DD4BF] hover:underline"
+          className="inline-flex items-center gap-1 font-semibold text-[#64D2B4] hover:underline"
         >
           Explorer <ExternalLink className="h-3 w-3" />
         </a>
@@ -127,7 +127,7 @@ function EscrowDetailContent() {
               type="button"
               onClick={handleRecheck}
               disabled={triggerRecheck.isPending}
-              className="gp-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#7BEA5A]"
+              className="gp-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#16D94B]"
             >
               <RefreshCw className={`h-4 w-4 ${triggerRecheck.isPending ? 'animate-spin' : ''}`} />
               {triggerRecheck.isPending ? 'Checking...' : 'Run Persistence Re-Check (50%)'}
@@ -150,7 +150,7 @@ function EscrowDetailContent() {
                 Last verified {formatRelativeTime(latestSub.createdAt)}
               </span>
             )}
-            <Link href="/persistence" className="font-semibold text-[#7BEA5A] hover:underline">
+            <Link href="/persistence" className="font-semibold text-[#16D94B] hover:underline">
               Open Persistence Monitor →
             </Link>
           </div>
@@ -179,7 +179,7 @@ function EscrowDetailContent() {
               </div>
               <div className="gp-panel-elevated p-3.5">
                 <p className="text-[11px] text-[var(--text-muted)]">Released</p>
-                <p className="text-lg font-bold text-[#7BEA5A] gp-hero-num mt-1">
+                <p className="text-lg font-bold text-[#16D94B] gp-hero-num mt-1">
                   {escrow.releasedAmount} SOL
                 </p>
               </div>
@@ -206,7 +206,7 @@ function EscrowDetailContent() {
                     href={solanaExplorerTxUrl(escrow.fundingTx)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-[#2DD4BF] hover:underline"
+                    className="inline-flex items-center gap-1 font-mono text-[#64D2B4] hover:underline"
                   >
                     {truncateAddress(escrow.fundingTx)}
                     <ExternalLink className="h-3 w-3" />
@@ -239,7 +239,7 @@ function EscrowDetailContent() {
               {escrow.requiredKeywords.map((kw) => (
                 <span
                   key={kw}
-                  className="rounded-full border border-[#7BEA5A]/35 bg-[#7BEA5A]/10 px-3 py-0.5 text-xs font-semibold text-[#7BEA5A]"
+                  className="rounded-full border border-[#16D94B]/35 bg-[#16D94B]/10 px-3 py-0.5 text-xs font-semibold text-[#16D94B]"
                 >
                   #{kw}
                 </span>
@@ -254,9 +254,9 @@ function EscrowDetailContent() {
                   <div>
                     <div className="flex items-center gap-2">
                       {m.status === 'released' || m.status === 'verified' ? (
-                        <CheckCircle2 className="h-4 w-4 text-[#7BEA5A]" />
+                        <CheckCircle2 className="h-4 w-4 text-[#16D94B]" />
                       ) : m.status === 'failed' ? (
-                        <ShieldAlert className="h-4 w-4 text-[#FF5C5C]" />
+                        <ShieldAlert className="h-4 w-4 text-[#FF6B6B]" />
                       ) : (
                         <Lock className="h-4 w-4 text-[#F5B83D]" />
                       )}
@@ -266,7 +266,7 @@ function EscrowDetailContent() {
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-sm font-bold tabular-nums">{m.amount} SOL</p>
-                    <span className="text-[11px] text-[#7BEA5A] font-semibold">{m.percentage}%</span>
+                    <span className="text-[11px] text-[#16D94B] font-semibold">{m.percentage}%</span>
                   </div>
                 </div>
               ))}
@@ -283,7 +283,7 @@ function EscrowDetailContent() {
                 <div className="gp-panel-elevated p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs text-[var(--text-muted)]">Live URL</p>
-                    <p className="text-sm font-semibold text-[#7BEA5A] truncate">
+                    <p className="text-sm font-semibold text-[#16D94B] truncate">
                       {escrow.deliverable.liveUrl}
                     </p>
                   </div>
@@ -308,7 +308,7 @@ function EscrowDetailContent() {
                       Words: {latestSub.initialWordCount ?? '—'}
                     </span>
                     {latestSub.auditHash && (
-                      <span className="rounded-full border border-[#7BEA5A]/30 bg-[#7BEA5A]/10 px-3 py-1 text-[#7BEA5A]">
+                      <span className="rounded-full border border-[#16D94B]/30 bg-[#16D94B]/10 px-3 py-1 text-[#16D94B]">
                         Audit SHA-256: {latestSub.auditHash.slice(0, 14)}…
                       </span>
                     )}
@@ -331,7 +331,7 @@ function EscrowDetailContent() {
               <div className="gp-panel p-6 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-5 w-5 text-[#7BEA5A]" />
+                    <ShieldCheck className="h-5 w-5 text-[#16D94B]" />
                     <h2 className="text-base font-bold">AI Referee Verdict</h2>
                   </div>
                   <StatusBadge status={escrow.verdict.decision} />
@@ -376,7 +376,7 @@ function EscrowDetailContent() {
       <section className="gp-panel p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold">Escrow Audit Trail</h2>
-          <Link href="/audit" className="text-xs font-semibold text-[#7BEA5A] hover:underline">
+          <Link href="/audit" className="text-xs font-semibold text-[#16D94B] hover:underline">
             Global Audit Log →
           </Link>
         </div>

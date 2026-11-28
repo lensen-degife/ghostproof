@@ -10,10 +10,11 @@ import { CopyButton } from '@/components/ui/CopyButton';
 import { VerdictPlayer } from '@/components/ui/VerdictPlayer';
 import { useSolanaWallet } from '@/hooks/useSolanaWallet';
 import { useUpdateUser, useUser } from '@/hooks/useUser';
+import { LANGUAGE_META, SUPPORTED_LANGUAGES } from '@/lib/i18n';
 import { isValidSolanaAddress, truncateAddress } from '@/lib/utils';
 
 export default function SettingsPage() {
-  const { theme, setTheme, role, setRole, language, setLanguage, voiceSettings, setVoiceSettings } =
+  const { theme, setTheme, role, setRole, language, setLanguage, t, voiceSettings, setVoiceSettings } =
     useAppState();
   const { address, isPollarAuthenticated, manualAddress, setManualAddress, openLoginModal } =
     useSolanaWallet();
@@ -48,21 +49,21 @@ export default function SettingsPage() {
 
   return (
     <AppShell
-      title="Profile & Settings"
-      subtitle="Manage your Pollar Solana wallet, ElevenLabs/Web Speech voice preferences, theme, and language."
+      title={t.pages.settingsTitle}
+      subtitle={t.pages.settingsSubtitle}
     >
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <form onSubmit={handleSaveProfile} className="xl:col-span-7 space-y-5">
           <div className="gp-panel p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold">Profile & Role (Browser Local)</h2>
+              <h2 className="text-base font-bold">{t.settings.profileTitle}</h2>
               <span className="text-[11px] text-[var(--text-muted)]">
                 Saved locally in browser · UI workspace role only
               </span>
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Display Name</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">{t.settings.displayName}</label>
                 <input
                   type="text"
                   value={name}
@@ -71,7 +72,7 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Email</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">{t.settings.email}</label>
                 <input
                   type="email"
                   value={email}
@@ -81,7 +82,7 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Region</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">{t.settings.region}</label>
                 <input
                   type="text"
                   value={country}
@@ -90,14 +91,14 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Default Role</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">{t.settings.defaultRole}</label>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as 'client' | 'freelancer')}
                   className="gp-input w-full px-3.5 py-2.5 text-sm"
                 >
-                  <option value="client">Client (Payer)</option>
-                  <option value="freelancer">Freelancer (Builder)</option>
+                  <option value="client">{t.nav.client}</option>
+                  <option value="freelancer">{t.nav.freelancer}</option>
                 </select>
               </div>
             </div>
@@ -106,7 +107,7 @@ export default function SettingsPage() {
           <div className="gp-panel p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold flex items-center gap-2">
-                <Volume2 className="h-4 w-4 text-[#7BEA5A]" /> Spoken Verdict Voice Settings
+                <Volume2 className="h-4 w-4 text-[#16D94B]" /> {t.settings.voiceTitle}
               </h2>
               <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
                 <input
@@ -115,15 +116,15 @@ export default function SettingsPage() {
                   onChange={(e) =>
                     setVoiceSettings({ ...voiceSettings, enabled: e.target.checked })
                   }
-                  className="accent-[#7BEA5A]"
+                  className="accent-[#16D94B]"
                 />
-                Voice Enabled
+                {t.settings.voiceEnabled}
               </label>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Voice Mode</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">{t.settings.voiceMode}</label>
                 <select
                   value={voiceSettings.voiceId}
                   onChange={(e) =>
@@ -142,7 +143,7 @@ export default function SettingsPage() {
 
               <div>
                 <label className="text-xs text-[var(--text-secondary)] block mb-1.5">
-                  Playback Speed ({voiceSettings.speed.toFixed(1)}x)
+                  {t.settings.playbackSpeed} ({voiceSettings.speed.toFixed(1)}x)
                 </label>
                 <input
                   type="range"
@@ -153,7 +154,7 @@ export default function SettingsPage() {
                   onChange={(e) =>
                     setVoiceSettings({ ...voiceSettings, speed: Number(e.target.value) })
                   }
-                  className="w-full accent-[#7BEA5A] mt-2"
+                  className="w-full accent-[#16D94B] mt-2"
                 />
               </div>
             </div>
@@ -166,47 +167,55 @@ export default function SettingsPage() {
           </div>
 
           <div className="gp-panel p-6 space-y-4">
-            <h2 className="text-base font-bold">Theme & Language</h2>
+            <h2 className="text-base font-bold">{t.settings.themeLanguageTitle}</h2>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Theme</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">{t.settings.theme}</label>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setTheme('dark')}
                     className={`flex-1 rounded-full border py-2 text-xs font-semibold transition-colors ${
                       theme === 'dark'
-                        ? 'border-[#7BEA5A] bg-[#181818] text-[#7BEA5A]'
+                        ? 'border-[#16D94B] bg-[#181818] text-[#16D94B]'
                         : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
                     }`}
                   >
-                    Obsidian Dark (Default)
+                    {t.settings.darkMode}
                   </button>
                   <button
                     type="button"
                     onClick={() => setTheme('light')}
                     className={`flex-1 rounded-full border py-2 text-xs font-semibold transition-colors ${
                       theme === 'light'
-                        ? 'border-[#7BEA5A] bg-[#7BEA5A]/15 text-[var(--text-primary)]'
+                        ? 'border-[#16D94B] bg-[#16D94B]/15 text-[var(--text-primary)]'
                         : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
                     }`}
                   >
-                    Light Mode
+                    {t.settings.lightMode}
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Language</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">{t.settings.language}</label>
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value as LanguageCode)}
                   className="gp-input w-full px-3.5 py-2.5 text-sm"
                 >
-                  <option value="en">English (EN)</option>
-                  <option value="es">Español (ES)</option>
-                  <option value="fr">Français (FR)</option>
-                  <option value="de">Deutsch (DE)</option>
+                  {SUPPORTED_LANGUAGES.map((code) => {
+                    const meta = LANGUAGE_META[code];
+                    const label =
+                      meta.name === meta.nativeName
+                        ? `${meta.flag} ${meta.nativeName} (${meta.code})`
+                        : `${meta.flag} ${meta.nativeName} — ${meta.name} (${meta.code})`;
+                    return (
+                      <option key={code} value={code}>
+                        {label}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
             </div>
@@ -216,7 +225,7 @@ export default function SettingsPage() {
               className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold"
             >
               <Save className="h-4 w-4" />
-              Save Preferences
+              {t.settings.savePreferences}
             </button>
           </div>
         </form>
@@ -224,7 +233,7 @@ export default function SettingsPage() {
         <div className="xl:col-span-5 space-y-5">
           <div className="gp-panel p-6 space-y-4">
             <h2 className="text-base font-bold flex items-center gap-2">
-              <Wallet className="h-4 w-4 text-[#7BEA5A]" /> Pollar Solana Wallet
+              <Wallet className="h-4 w-4 text-[#16D94B]" /> {t.settings.pollarWallet}
             </h2>
             {isPollarAuthenticated ? (
               <WalletButton />
@@ -234,7 +243,7 @@ export default function SettingsPage() {
                 onClick={openLoginModal}
                 className="gp-btn-primary px-5 py-2.5 text-xs font-bold"
               >
-                Connect with Pollar
+                {t.topbar.connectWallet}
               </button>
             )}
             {address && (
@@ -246,7 +255,7 @@ export default function SettingsPage() {
           </div>
 
           <form onSubmit={handleSaveSolanaAddress} className="gp-panel p-6 space-y-3">
-            <h2 className="text-base font-bold">Judge / Demo Solana Pubkey Fallback</h2>
+            <h2 className="text-base font-bold">{t.settings.fallbackTitle}</h2>
             <p className="text-xs text-[var(--text-secondary)]">
               Used automatically in bounty and submission forms if you are not signed into Pollar.
             </p>
@@ -259,9 +268,9 @@ export default function SettingsPage() {
             />
             <button
               type="submit"
-              className="gp-btn-secondary px-4 py-2 text-xs font-semibold text-[#7BEA5A]"
+              className="gp-btn-secondary px-4 py-2 text-xs font-semibold text-[#16D94B]"
             >
-              Save Fallback Key
+              {t.settings.saveFallbackKey}
             </button>
           </form>
         </div>

@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, Lock, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAppState } from '@/components/providers/AppProviders';
 import { AccentBar } from '@/components/ui/AccentBar';
 import { BorderlessSavingsCard } from '@/components/ui/BorderlessSavingsCard';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
@@ -22,6 +23,7 @@ import {
 
 export default function CreateEscrowPage() {
   const router = useRouter();
+  const { t } = useAppState();
   const createEscrow = useCreateEscrow();
   const { address } = useSolanaWallet();
   const { data: vaultInfo } = useEscrowVaultInfo();
@@ -101,9 +103,9 @@ export default function CreateEscrowPage() {
 
   return (
     <AppShell
-      title="Create Solana Escrow"
-      subtitle="Define testable rubric criteria, persistence window, and optional on-chain funding proof."
-      breadcrumbs={[{ label: 'Escrows', href: '/escrows' }, { label: 'New Escrow' }]}
+      title={t.pages.createEscrowTitle}
+      subtitle={t.pages.createEscrowSubtitle}
+      breadcrumbs={[{ label: t.nav.escrows, href: '/escrows' }, { label: t.nav.createEscrow }]}
       backHref="/escrows"
     >
       <form onSubmit={handleOpenConfirm} className="grid grid-cols-1 xl:grid-cols-12 gap-6 pb-20 xl:pb-0">
@@ -124,11 +126,11 @@ export default function CreateEscrowPage() {
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Landing Page with Pricing & Docs Link"
                     className={`gp-input w-full pl-4 pr-10 py-2.5 text-sm ${
-                      touched.title && !titleValid ? 'border-[#FF5C5C]' : ''
+                      touched.title && !titleValid ? 'border-[#FF6B6B]' : ''
                     }`}
                   />
                   {titleValid && (
-                    <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7BEA5A]" />
+                    <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#16D94B]" />
                   )}
                 </div>
                 <AnimatePresence>
@@ -138,7 +140,7 @@ export default function CreateEscrowPage() {
                       initial="hidden"
                       animate="visible"
                       exit="exit"
-                      className="text-xs text-[#FF5C5C] mt-1"
+                      className="text-xs text-[#FF6B6B] mt-1"
                     >
                       Enter at least 4 characters so the AI referee has clear scope.
                     </motion.p>
@@ -159,11 +161,11 @@ export default function CreateEscrowPage() {
                     onChange={(e) => setClientWallet(e.target.value)}
                     placeholder="Base58 Solana Devnet address"
                     className={`gp-input w-full pl-4 pr-10 py-2.5 text-sm font-mono ${
-                      touched.wallet && !walletValid ? 'border-[#FF5C5C]' : ''
+                      touched.wallet && !walletValid ? 'border-[#FF6B6B]' : ''
                     }`}
                   />
                   {walletValid && (
-                    <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7BEA5A]" />
+                    <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#16D94B]" />
                   )}
                 </div>
                 <AnimatePresence>
@@ -173,7 +175,7 @@ export default function CreateEscrowPage() {
                       initial="hidden"
                       animate="visible"
                       exit="exit"
-                      className="text-xs text-[#FF5C5C] mt-1"
+                      className="text-xs text-[#FF6B6B] mt-1"
                     >
                       Enter a valid Base58 Solana Devnet public key (32–44 characters).
                     </motion.p>
@@ -207,7 +209,7 @@ export default function CreateEscrowPage() {
               <button
                 type="button"
                 onClick={() => setCriteria((prev) => [...prev, ''])}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#7BEA5A] hover:underline shrink-0"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#16D94B] hover:underline shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" /> Add Criterion
               </button>
@@ -232,7 +234,7 @@ export default function CreateEscrowPage() {
                       type="button"
                       onClick={() => setCriteria((prev) => prev.filter((_, i) => i !== idx))}
                       aria-label="Remove criterion"
-                      className="rounded-full p-2 text-[var(--text-muted)] hover:text-[#FF5C5C]"
+                      className="rounded-full p-2 text-[var(--text-muted)] hover:text-[#FF6B6B]"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -259,11 +261,11 @@ export default function CreateEscrowPage() {
                     onBlur={() => setTouched((t) => ({ ...t, amount: true }))}
                     onChange={(e) => setAmount(e.target.value)}
                     className={`gp-input w-full pl-4 pr-9 py-2.5 text-sm font-bold tabular-nums ${
-                      touched.amount && !amountValid ? 'border-[#FF5C5C]' : ''
+                      touched.amount && !amountValid ? 'border-[#FF6B6B]' : ''
                     }`}
                   />
                   {amountValid && (
-                    <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7BEA5A]" />
+                    <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#16D94B]" />
                   )}
                 </div>
               </div>
@@ -340,7 +342,7 @@ export default function CreateEscrowPage() {
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-[var(--text-muted)]">Tranche 1 (50% on Verify)</span>
-                <span className="font-semibold text-[#7BEA5A] tabular-nums">{tranche1} SOL</span>
+                <span className="font-semibold text-[#16D94B] tabular-nums">{tranche1} SOL</span>
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-[var(--text-muted)]">Tranche 2 (50% after {persistenceSec}s)</span>
@@ -348,7 +350,7 @@ export default function CreateEscrowPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#7BEA5A]/30 bg-[#7BEA5A]/10 p-3.5 flex items-start gap-2.5 text-xs text-[#7BEA5A]">
+            <div className="rounded-2xl border border-[#16D94B]/30 bg-[#16D94B]/10 p-3.5 flex items-start gap-2.5 text-xs text-[#16D94B]">
               <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" />
               <span>
                 5-layer anti-injection defense + deterministic Policy Engine + SHA-256 SPL Memo v2 proof on Solana Devnet.
@@ -370,7 +372,7 @@ export default function CreateEscrowPage() {
       <div className="xl:hidden fixed bottom-16 lg:bottom-0 left-0 lg:left-[var(--sidebar-w,260px)] right-0 z-20 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 px-4 py-3 flex items-center justify-between gap-3">
         <div>
           <p className="text-[11px] text-[var(--text-muted)]">Escrow Total</p>
-          <p className="text-sm font-bold tabular-nums text-[#7BEA5A]">{numericAmount} SOL</p>
+          <p className="text-sm font-bold tabular-nums text-[#16D94B]">{numericAmount} SOL</p>
         </div>
         <button
           type="button"

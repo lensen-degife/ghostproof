@@ -52,8 +52,8 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'p-5 flex flex-col justify-between gap-4 rounded-[22px] gp-card-interactive',
-        isHero ? 'gp-brand-gradient' : 'gp-panel',
+        'p-5 flex flex-col justify-between gap-4 rounded-[22px] gp-card-interactive gp-panel',
+        isHero && 'bg-[#212121] border-white/15',
         className
       )}
     >
@@ -61,20 +61,17 @@ export function StatCard({
         <div className="flex items-center gap-3.5 min-w-0">
           <div
             className={cn(
-              'h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center',
-              isHero ? 'bg-[#0A0A0A] text-[#7BEA5A]' : 'gp-brand-gradient text-[#0A0A0A]'
+              'h-11 w-11 shrink-0 rounded-2xl border border-[var(--border-subtle)] flex items-center justify-center',
+              isHero
+                ? 'bg-[#2C2C2E] text-[#07C927]'
+                : 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)]'
             )}
           >
             <Icon className="h-5 w-5" />
           </div>
 
           <div className="min-w-0">
-            <p
-              className={cn(
-                'text-2xl sm:text-[26px] font-bold gp-hero-num truncate',
-                isHero ? 'text-[#0A0A0A]' : 'text-[var(--text-primary)]'
-              )}
-            >
+            <p className="text-2xl sm:text-[28px] font-bold gp-hero-num text-[var(--text-primary)] truncate">
               {parsed ? (
                 <CountUpNumber
                   value={parsed.num}
@@ -86,12 +83,7 @@ export function StatCard({
                 value
               )}
             </p>
-            <p
-              className={cn(
-                'text-xs font-medium mt-0.5 truncate',
-                isHero ? 'text-[#0A0A0A]/75 font-semibold' : 'text-[var(--text-secondary)]'
-              )}
-            >
+            <p className="text-xs font-medium text-[var(--text-secondary)] mt-0.5 truncate">
               {label}
             </p>
           </div>
@@ -100,14 +92,12 @@ export function StatCard({
         {delta && (
           <span
             className={cn(
-              'rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums shrink-0',
-              isHero
-                ? 'bg-[#0A0A0A]/15 text-[#0A0A0A]'
-                : deltaTone === 'positive'
-                  ? 'border border-[#7BEA5A]/50 text-[#7BEA5A]'
-                  : deltaTone === 'negative'
-                    ? 'border border-[#FF5C5C]/50 text-[#FF5C5C]'
-                    : 'bg-white/[0.05] text-[var(--text-secondary)]'
+              'rounded-lg px-2.5 py-0.5 text-[11px] font-semibold tabular-nums shrink-0 border',
+              deltaTone === 'positive'
+                ? 'border-[#07C927]/30 bg-[#07C927]/12 text-[#16D94B]'
+                : deltaTone === 'negative'
+                  ? 'border-[#FF6B6B]/30 bg-[#FF6B6B]/12 text-[#FF6B6B]'
+                  : 'border-[var(--border-subtle)] bg-white/[0.04] text-[var(--text-secondary)]'
             )}
           >
             {delta}
@@ -116,23 +106,9 @@ export function StatCard({
       </div>
 
       {(subLabel || subValue) && (
-        <div
-          className={cn(
-            'flex items-center justify-between pt-2.5 border-t text-xs',
-            isHero ? 'border-[#0A0A0A]/15' : 'border-[var(--border-subtle)]'
-          )}
-        >
-          <span className={isHero ? 'text-[#0A0A0A]/75 font-medium' : 'text-[var(--text-secondary)]'}>
-            {subLabel}
-          </span>
-          <span
-            className={cn(
-              'font-semibold tabular-nums',
-              isHero ? 'text-[#0A0A0A]' : 'text-[var(--text-primary)]'
-            )}
-          >
-            {subValue}
-          </span>
+        <div className="flex items-center justify-between pt-2.5 border-t border-[var(--border-subtle)] text-xs">
+          <span className="text-[var(--text-secondary)] font-medium">{subLabel}</span>
+          <span className="font-semibold tabular-nums text-[var(--text-primary)]">{subValue}</span>
         </div>
       )}
     </div>

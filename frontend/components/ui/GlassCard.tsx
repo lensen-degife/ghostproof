@@ -11,14 +11,14 @@ export function resolveGlassTheme(index: number, preferred?: GlassTheme): GlassT
 
 const THEME_ACCENTS: Record<GlassTheme, { border: string; badge: string; icon: string }> = {
   emerald: {
-    border: 'border-[#7BEA5A]/30 hover:border-[#7BEA5A]/65',
-    badge: 'text-[#7BEA5A]',
-    icon: 'text-[#7BEA5A]',
+    border: 'border-[#16D94B]/30 hover:border-[#16D94B]/65',
+    badge: 'text-[#16D94B]',
+    icon: 'text-[#16D94B]',
   },
   blue: {
-    border: 'border-[#2DD4BF]/30 hover:border-[#2DD4BF]/65',
-    badge: 'text-[#2DD4BF]',
-    icon: 'text-[#2DD4BF]',
+    border: 'border-[#64D2B4]/30 hover:border-[#64D2B4]/65',
+    badge: 'text-[#64D2B4]',
+    icon: 'text-[#64D2B4]',
   },
   amber: {
     border: 'border-[#F5B83D]/30 hover:border-[#F5B83D]/65',
@@ -26,9 +26,9 @@ const THEME_ACCENTS: Record<GlassTheme, { border: string; badge: string; icon: s
     icon: 'text-[#F5B83D]',
   },
   rose: {
-    border: 'border-[#FF5C5C]/30 hover:border-[#FF5C5C]/65',
-    badge: 'text-[#FF5C5C]',
-    icon: 'text-[#FF5C5C]',
+    border: 'border-[#FF6B6B]/30 hover:border-[#FF6B6B]/65',
+    badge: 'text-[#FF6B6B]',
+    icon: 'text-[#FF6B6B]',
   },
 };
 
@@ -94,7 +94,7 @@ export function GlassCard({
         <div className="mt-1.5 flex items-center justify-between gap-2">
           <p className="text-xs font-mono text-[var(--text-secondary)] truncate">{subtitle}</p>
           {footerRight && (
-            <span className="text-xs font-bold text-[#7BEA5A] tabular-nums shrink-0">
+            <span className="text-xs font-bold text-[#16D94B] tabular-nums shrink-0">
               {footerRight}
             </span>
           )}

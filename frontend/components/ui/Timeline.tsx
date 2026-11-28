@@ -113,7 +113,7 @@ export function Timeline({
                       ease: EASE_OUT,
                       delay: idx * 0.05,
                     }}
-                    className="h-full w-full origin-left gp-brand-gradient"
+                    className="h-full w-full origin-left bg-[#07C927]"
                   />
                 </div>
               )}
@@ -126,11 +126,11 @@ export function Timeline({
                 className={cn(
                   'relative z-10 h-10 w-10 rounded-full flex items-center justify-center border transition-colors',
                   isFailedStep
-                    ? 'bg-[#FF5C5C]/15 border-[#FF5C5C] text-[#FF5C5C]'
+                    ? 'bg-[#FF6B6B]/15 border-[#FF6B6B] text-[#FF6B6B]'
                     : isDone
-                      ? 'gp-brand-gradient border-transparent text-[#0A0A0A]'
+                      ? 'bg-[#07C927] border-transparent text-[#0A0A0A]'
                       : isCurrent
-                        ? 'bg-[var(--bg-surface-elevated)] border-2 border-[#7BEA5A] text-[#7BEA5A]'
+                        ? 'bg-[var(--bg-surface-elevated)] border-2 border-[#16D94B] text-[#16D94B]'
                         : isLockedSecond
                           ? 'bg-[#F5B83D]/10 border-[#F5B83D]/70 text-[#F5B83D]'
                           : 'bg-[var(--bg-surface)] border-[#2E2E2E] text-[var(--text-muted)]'
@@ -155,7 +155,7 @@ export function Timeline({
                 className={cn(
                   'mt-2.5 text-xs font-semibold',
                   isFailedStep
-                    ? 'text-[#FF5C5C]'
+                    ? 'text-[#FF6B6B]'
                     : isDone || isCurrent
                       ? 'text-[var(--text-primary)]'
                       : isLockedSecond

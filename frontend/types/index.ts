@@ -1,3 +1,5 @@
+import type { SupportedLanguage } from '@/lib/i18n';
+
 export type UserRole = 'client' | 'freelancer';
 
 export type EscrowStatus =
@@ -303,7 +305,7 @@ export interface User {
   role: UserRole;
   walletAddress: string;
   country: string;
-  language: 'en' | 'es' | 'fr' | 'de';
+  language: SupportedLanguage;
   voiceSettings: VoiceSettings;
   notificationPrefs: {
     verdicts: boolean;

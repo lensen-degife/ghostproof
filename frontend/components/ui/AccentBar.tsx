@@ -5,17 +5,12 @@ interface AccentBarProps {
   className?: string;
 }
 
-export function AccentBar({ color = '#7BEA5A', className }: AccentBarProps) {
+export function AccentBar({ color = '#07C927', className }: AccentBarProps) {
   return (
     <div
       aria-hidden="true"
-      className={cn('h-[2px] w-full rounded-full opacity-85', className)}
-      style={{
-        background:
-          color === '#7BEA5A'
-            ? 'linear-gradient(90deg, #B6F23A 0%, #4ADE80 50%, #2DE0B0 100%)'
-            : color,
-      }}
+      className={cn('h-[2px] w-full rounded-full opacity-90', className)}
+      style={{ background: color }}
     />
   );
 }

@@ -16,7 +16,7 @@ export function Tooltip({
   children: React.ReactNode;
   className?: string;
   delayMs?: number;
-  side?: 'top' | 'right';
+  side?: 'top' | 'right' | 'bottom';
 }) {
   const [open, setOpen] = useState(false);
   const timerRef = useRef<number | null>(null);
@@ -63,7 +63,9 @@ export function Tooltip({
               'pointer-events-none absolute z-50 whitespace-nowrap rounded-full border border-white/10 bg-[#181818] px-3 py-1 text-xs font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.4)]',
               side === 'right'
                 ? 'left-full top-1/2 ml-2.5 -translate-y-1/2 origin-left'
-                : 'bottom-full left-1/2 mb-2 -translate-x-1/2 origin-bottom'
+                : side === 'bottom'
+                  ? 'top-full left-1/2 mt-2 -translate-x-1/2 origin-top'
+                  : 'bottom-full left-1/2 mb-2 -translate-x-1/2 origin-bottom'
             )}
           >
             {content}

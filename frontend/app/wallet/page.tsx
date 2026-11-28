@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ExternalLink, History, Send, ShieldCheck, Wallet as WalletIcon } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAppState } from '@/components/providers/AppProviders';
 import { AccentBar } from '@/components/ui/AccentBar';
 import { BorderlessSavingsCard } from '@/components/ui/BorderlessSavingsCard';
 import { CopyButton } from '@/components/ui/CopyButton';
@@ -16,6 +17,7 @@ import { formatDateTime, formatSol, truncateAddress } from '@/lib/utils';
 import type { Transaction } from '@/types';
 
 export default function WalletPage() {
+  const { t } = useAppState();
   const {
     address,
     isPollarAuthenticated,
@@ -85,7 +87,7 @@ export default function WalletPage() {
             href={row.explorerUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-mono text-[#7BEA5A] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-mono text-[#16D94B] hover:underline"
           >
             {truncateAddress(row.hash)}
             <ExternalLink className="h-3 w-3" />
@@ -97,8 +99,8 @@ export default function WalletPage() {
 
   return (
     <AppShell
-      title="Solana Devnet Wallet & Payouts"
-      subtitle="Live Pollar Solana wallet, escrow vault reserve, borderless USD/ETB conversion, and cryptographic SPL Memo receipts."
+      title={t.pages.walletTitle}
+      subtitle={t.pages.walletSubtitle}
     >
       <div className="mb-6">
         <BorderlessSavingsCard
@@ -127,7 +129,7 @@ export default function WalletPage() {
           </div>
           <div>
             <p className="text-xs text-[var(--text-secondary)]">Total Verified Payouts</p>
-            <p className="text-3xl font-bold tabular-nums text-[#7BEA5A] mt-1">
+            <p className="text-3xl font-bold tabular-nums text-[#16D94B] mt-1">
               {formatSol(stats?.totalSolReleased ?? 0)}
             </p>
           </div>
@@ -135,7 +137,7 @@ export default function WalletPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
           <div className="space-y-2">
-            <AccentBar color="#7BEA5A" />
+            <AccentBar color="#16D94B" />
             <p className="text-xs text-[var(--text-secondary)]">Escrow Vault Public Key</p>
             <p className="text-xs font-mono font-bold">
               {vaultLoading
@@ -146,12 +148,12 @@ export default function WalletPage() {
             </p>
           </div>
           <div className="space-y-2">
-            <AccentBar color="#4ADE80" />
+            <AccentBar color="#07C927" />
             <p className="text-xs text-[var(--text-secondary)]">On-Chain Attestation</p>
             <p className="text-sm font-bold">SPL Memo v2 (SHA-256)</p>
           </div>
           <div className="space-y-2">
-            <AccentBar color="#2DD4BF" />
+            <AccentBar color="#64D2B4" />
             <p className="text-xs text-[var(--text-secondary)]">Live SOL Rate</p>
             <p className="text-sm font-bold">
               {vaultLoading
@@ -175,7 +177,7 @@ export default function WalletPage() {
                   onClick={openWalletBalanceModal}
                   className="gp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
                 >
-                  <WalletIcon className="h-3.5 w-3.5 text-[#7BEA5A]" /> Balance Modal
+                  <WalletIcon className="h-3.5 w-3.5 text-[#16D94B]" /> Balance Modal
                 </button>
                 <button
                   type="button"
@@ -189,7 +191,7 @@ export default function WalletPage() {
                   onClick={openTxHistoryModal}
                   className="gp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
                 >
-                  <History className="h-3.5 w-3.5 text-[#2DD4BF]" /> Pollar History
+                  <History className="h-3.5 w-3.5 text-[#64D2B4]" /> Pollar History
                 </button>
               </>
             ) : (
@@ -232,7 +234,7 @@ export default function WalletPage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold">On-Chain Solana Payout History</h2>
-          <Link href="/escrows" className="text-xs font-semibold text-[#7BEA5A] hover:underline">
+          <Link href="/escrows" className="text-xs font-semibold text-[#16D94B] hover:underline">
             Browse Bounties →
           </Link>
         </div>

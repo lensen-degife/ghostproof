@@ -130,7 +130,7 @@ export function DataTable<T>({
                         <motion.span
                           animate={{ rotate: isSorted && sortDir === 'asc' ? 180 : 0 }}
                           transition={{ duration: MOTION_DURATION.fast }}
-                          className={cn(isSorted ? 'text-[#7BEA5A]' : 'opacity-40')}
+                          className={cn(isSorted ? 'text-[#16D94B]' : 'opacity-40')}
                         >
                           {sortDir === 'asc' && isSorted ? (
                             <ArrowUp className="h-3 w-3" />
