@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PollarProvider } from '@pollar/react';
 import '@pollar/react/styles.css';
+import { MotionConfig } from 'framer-motion';
 import { Toaster } from 'sonner';
 import type { UserRole, VoiceSettings } from '@/types';
 
@@ -27,6 +28,8 @@ interface AppContextValue {
   setSidebarCollapsed: (c: boolean) => void;
   mobileMenuOpen: boolean;
   setMobileMenuOpen: (o: boolean) => void;
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen: (o: boolean) => void;
 }
 
 const AppStateContext = createContext<AppContextValue | null>(null);
@@ -57,8 +60,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<LanguageCode>('en');
   const [voiceSettings, setVoiceSettingsState] = useState<VoiceSettings>(DEFAULT_VOICE);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsedState] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => {
@@ -66,10 +70,12 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       const savedRole = (localStorage.getItem('gp_role') as UserRole) || 'client';
       const savedLang = (localStorage.getItem('gp_lang') as LanguageCode) || 'en';
       const savedVoice = localStorage.getItem('gp_voice');
+      const savedCollapsed = localStorage.getItem('gp_sidebar_collapsed') === 'true';
 
       setThemeState(savedTheme);
       setRoleState(savedRole);
       setLanguageState(savedLang);
+      setSidebarCollapsedState(savedCollapsed);
       if (savedVoice) {
         try {
           setVoiceSettingsState(JSON.parse(savedVoice));
@@ -87,6 +93,22 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     root.classList.add(theme);
     localStorage.setItem('gp_theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--sidebar-w', sidebarCollapsed ? '76px' : '260px');
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const setTheme = (next: ThemeMode) => setThemeState(next);
   const toggleTheme = () => setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -107,6 +129,11 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     localStorage.setItem('gp_voice', JSON.stringify(next));
   };
 
+  const setSidebarCollapsed = (collapsed: boolean) => {
+    setSidebarCollapsedState(collapsed);
+    localStorage.setItem('gp_sidebar_collapsed', String(collapsed));
+  };
+
   const value: AppContextValue = {
     theme,
     toggleTheme,
@@ -124,6 +151,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     setSidebarCollapsed,
     mobileMenuOpen,
     setMobileMenuOpen,
+    commandPaletteOpen,
+    setCommandPaletteOpen,
   };
 
   return (
@@ -131,21 +160,26 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       client={{ apiKey: process.env.NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY || '' }}
     >
       <QueryClientProvider client={queryClient}>
-        <AppStateContext.Provider value={value}>
-          {children}
-          <Toaster
-            theme={theme}
-            position="bottom-right"
-            toastOptions={{
-              style: {
-                background: theme === 'dark' ? '#171936' : '#FFFFFF',
-                border: '1px solid rgba(79, 124, 255, 0.25)',
-                color: theme === 'dark' ? '#F8FAFC' : '#0F172A',
-                borderRadius: '14px',
-              },
-            }}
-          />
-        </AppStateContext.Provider>
+        <MotionConfig reducedMotion="user">
+          <AppStateContext.Provider value={value}>
+            {children}
+            <Toaster
+              theme={theme}
+              position="bottom-right"
+              closeButton
+              duration={4000}
+              toastOptions={{
+                style: {
+                  background: theme === 'dark' ? '#121212' : '#FFFFFF',
+                  border: '1px solid rgba(123, 234, 90, 0.3)',
+                  color: theme === 'dark' ? '#FFFFFF' : '#0A0A0A',
+                  borderRadius: '18px',
+                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
+                },
+              }}
+            />
+          </AppStateContext.Provider>
+        </MotionConfig>
       </QueryClientProvider>
     </PollarProvider>
   );

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="gpGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B6F23A" />
+      <stop offset="50%" stop-color="#4ADE80" />
+      <stop offset="100%" stop-color="#2DE0B0" />
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="9" fill="url(#gpGrad)" />
+  <path
+    d="M16 5.5L24.5 9.6V16.4C24.5 21.6 20.8 25.6 16 27C11.2 25.6 7.5 21.6 7.5 16.4V9.6L16 5.5Z"
+    fill="#0A0A0A"
+  />
+  <path
+    d="M12.3 16.2L14.8 18.7L19.9 13.4"
+    stroke="#7BEA5A"
+    stroke-width="2.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

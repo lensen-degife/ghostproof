@@ -85,7 +85,7 @@ export default function WalletPage() {
             href={row.explorerUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-mono text-[#7BA0FF] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-mono text-[#7BEA5A] hover:underline"
           >
             {truncateAddress(row.hash)}
             <ExternalLink className="h-3 w-3" />
@@ -117,13 +117,13 @@ export default function WalletPage() {
           </div>
           <div>
             <p className="text-xs text-[var(--text-secondary)]">Escrow Vault Balance</p>
-            <p className="text-3xl font-bold tabular-nums text-amber-400 mt-1">
+            <p className="text-3xl font-bold tabular-nums text-[#F5B83D] mt-1">
               {formatSol(vaultInfo?.solBalance ?? 0)}
             </p>
           </div>
           <div>
             <p className="text-xs text-[var(--text-secondary)]">Total Verified Payouts</p>
-            <p className="text-3xl font-bold tabular-nums text-emerald-400 mt-1">
+            <p className="text-3xl font-bold tabular-nums text-[#7BEA5A] mt-1">
               {formatSol(stats?.totalSolReleased ?? 0)}
             </p>
           </div>
@@ -131,19 +131,19 @@ export default function WalletPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
           <div className="space-y-2">
-            <AccentBar color="#4F7CFF" />
+            <AccentBar color="#7BEA5A" />
             <p className="text-xs text-[var(--text-secondary)]">Escrow Vault Public Key</p>
             <p className="text-xs font-mono font-bold">
               {vaultInfo?.vaultAddress ? truncateAddress(vaultInfo.vaultAddress, 8, 6) : 'Loading...'}
             </p>
           </div>
           <div className="space-y-2">
-            <AccentBar color="#22C55E" />
+            <AccentBar color="#4ADE80" />
             <p className="text-xs text-[var(--text-secondary)]">On-Chain Attestation</p>
             <p className="text-sm font-bold">SPL Memo v2 (SHA-256)</p>
           </div>
           <div className="space-y-2">
-            <AccentBar color="#06B6D4" />
+            <AccentBar color="#2DD4BF" />
             <p className="text-xs text-[var(--text-secondary)]">Live Rate</p>
             <p className="text-sm font-bold">
               1 SOL ≈ ${vaultInfo?.solUsd ?? 180} / {((vaultInfo?.solUsd ?? 180) * (vaultInfo?.etbPerUsd ?? 125)).toLocaleString()} ETB
@@ -161,30 +161,30 @@ export default function WalletPage() {
                 <button
                   type="button"
                   onClick={openWalletBalanceModal}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-semibold hover:border-[#4F7CFF]/40"
+                  className="gp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
                 >
-                  <WalletIcon className="h-3.5 w-3.5 text-[#7BA0FF]" /> Balance Modal
+                  <WalletIcon className="h-3.5 w-3.5 text-[#7BEA5A]" /> Balance Modal
                 </button>
                 <button
                   type="button"
                   onClick={openSendModal}
-                  className="gp-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold"
+                  className="gp-btn-primary inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold"
                 >
                   <Send className="h-3.5 w-3.5" /> Send via Pollar
                 </button>
                 <button
                   type="button"
                   onClick={openTxHistoryModal}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-semibold hover:border-[#4F7CFF]/40"
+                  className="gp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
                 >
-                  <History className="h-3.5 w-3.5 text-emerald-400" /> Pollar History
+                  <History className="h-3.5 w-3.5 text-[#2DD4BF]" /> Pollar History
                 </button>
               </>
             ) : (
               <button
                 type="button"
                 onClick={openLoginModal}
-                className="gp-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+                className="gp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold"
               >
                 <ShieldCheck className="h-3.5 w-3.5" /> Connect Pollar Solana Wallet
               </button>
@@ -220,7 +220,7 @@ export default function WalletPage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold">On-Chain Solana Payout History</h2>
-          <Link href="/escrows" className="text-xs font-semibold text-[#7BA0FF] hover:underline">
+          <Link href="/escrows" className="text-xs font-semibold text-[#7BEA5A] hover:underline">
             Browse Bounties →
           </Link>
         </div>

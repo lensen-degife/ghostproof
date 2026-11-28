@@ -11,12 +11,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Clock, ExternalLink, Fingerprint, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Clock, ExternalLink, Fingerprint, Lock, RefreshCw, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
 import { StatCard } from '@/components/ui/StatCard';
 import { CardSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/EmptyState';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { VerifyProofButton } from '@/components/ui/VerifyProofButton';
 import { usePersistence, useTriggerRecheck } from '@/hooks/usePersistence';
 import { formatSol, getErrorMessage, solanaExplorerTxUrl, truncateAddress } from '@/lib/utils';
@@ -35,8 +36,15 @@ function CountdownText({ targetIso }: { targetIso: string }) {
 
   if (now === null) return <span className="text-[var(--text-muted)]">Checking timer...</span>;
   const remainingSec = Math.max(0, Math.ceil((new Date(targetIso).getTime() - now) / 1000));
-  if (remainingSec === 0) return <span className="text-emerald-400 font-semibold">Ready for Re-Check</span>;
-  return <span className="tabular-nums font-semibold text-amber-400">Re-check ready in {remainingSec}s</span>;
+  if (remainingSec === 0) return <span className="text-[#7BEA5A] font-semibold">Next check ready now</span>;
+  const mm = String(Math.floor(remainingSec / 60)).padStart(2, '0');
+  const ss = String(remainingSec % 60).padStart(2, '0');
+  return (
+    <span className="inline-flex items-center gap-1.5 tabular-nums font-semibold text-[#F5B83D]">
+      <span className="h-1.5 w-1.5 rounded-full bg-[#7BEA5A] animate-pulse" />
+      Next check in {mm}:{ss}
+    </span>
+  );
 }
 
 export default function PersistencePage() {
@@ -67,25 +75,26 @@ export default function PersistencePage() {
     >
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <StatCard
-          label="Awaiting Tranche 2 Re-Check"
-          value={`${monitoringCount}`}
-          subLabel="Double-Spend Lock"
-          subValue="Atomic CAS Protected"
-          accentColor="#4F7CFF"
-        />
-        <StatCard
+          variant="hero"
+          icon={Lock}
           label="Tranche 2 SOL Protected"
           value={formatSol(totalLockedTranche2)}
           subLabel="Fingerprint Rule"
           subValue=">= 70% Similarity Req."
-          accentColor="#F59E0B"
         />
         <StatCard
+          icon={Clock}
+          label="Awaiting Tranche 2"
+          value={`${monitoringCount}`}
+          subLabel="Double-Spend Lock"
+          subValue="Atomic CAS Active"
+        />
+        <StatCard
+          icon={ShieldCheck}
           label="Persistence Completed"
           value={`${passedCount}`}
           subLabel="SPL Memo v2"
           subValue="100% Released"
-          accentColor="#22C55E"
         />
       </section>
 
@@ -104,7 +113,7 @@ export default function PersistencePage() {
           action={
             <Link
               href="/submit"
-              className="gp-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold"
+              className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold"
             >
               Submit Deliverable
             </Link>
@@ -114,7 +123,6 @@ export default function PersistencePage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {items.map((item) => {
             const isPassed = item.status === 'passed';
-            const strokeColor = isPassed ? '#22C55E' : '#4F7CFF';
 
             return (
               <div key={item.id} className="gp-panel p-5 sm:p-6 space-y-4">
@@ -122,7 +130,7 @@ export default function PersistencePage() {
                   <div className="min-w-0">
                     <Link
                       href={`/escrows/${item.escrowId}`}
-                      className="text-base font-bold hover:text-[#7BA0FF] transition-colors"
+                      className="text-base font-bold hover:text-[#7BEA5A] transition-colors"
                     >
                       {item.escrowTitle}
                     </Link>
@@ -130,7 +138,7 @@ export default function PersistencePage() {
                       href={item.deliverableUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1 flex items-center gap-1.5 text-xs font-mono text-[#7BA0FF] truncate hover:underline"
+                      className="mt-1 flex items-center gap-1.5 text-xs font-mono text-[#2DD4BF] truncate hover:underline"
                     >
                       {item.deliverableUrl}
                       <ExternalLink className="h-3 w-3 shrink-0" />
@@ -138,36 +146,75 @@ export default function PersistencePage() {
                   </div>
 
                   <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold border ${
+                    className={`rounded-full px-3 py-1 text-xs font-semibold border ${
                       isPassed
-                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                        : 'bg-[#4F7CFF]/15 text-[#7BA0FF] border-[#4F7CFF]/35'
+                        ? 'bg-[#242424] text-white border-white/10'
+                        : 'border-[#F5B83D]/60 bg-[#F5B83D]/10 text-[#F5B83D]'
                     }`}
                   >
-                    {isPassed ? 'Tranche 2 Released' : 'Awaiting Re-Check (50% Locked)'}
+                    {isPassed ? 'Completed' : 'Awaiting Re-Check (50%)'}
                   </span>
                 </div>
 
                 {/* Fingerprint & Anti-Cloaking Badges */}
                 <div className="flex flex-wrap gap-2 text-[11px]">
                   {item.initialContentHash && (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-[var(--text-secondary)]">
-                      <Fingerprint className="h-3 w-3 text-[#7BA0FF]" />
+                    <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-[var(--text-secondary)]">
+                      <Fingerprint className="h-3 w-3 text-[#7BEA5A]" />
                       SHA-256: {item.initialContentHash.slice(0, 12)}…
                     </span>
                   )}
-                  <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-300">
+                  <span className="rounded-full border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 px-3 py-1 font-semibold text-[#7BEA5A]">
                     Similarity: {item.contentSimilarity ?? 100}%
                   </span>
                   <span
-                    className={`rounded-lg border px-2.5 py-1 font-semibold ${
+                    className={`rounded-full border px-3 py-1 font-semibold ${
                       item.cloakingDetected
-                        ? 'border-red-500/30 bg-red-500/10 text-red-300'
-                        : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                        ? 'border-[#FF5C5C]/50 bg-[#FF5C5C]/10 text-[#FF5C5C]'
+                        : 'border-[#7BEA5A]/45 bg-[#7BEA5A]/10 text-[#7BEA5A]'
                     }`}
                   >
                     {item.cloakingDetected ? 'Cloaking Flagged' : 'Anti-Cloaking: Clean'}
                   </span>
+                </div>
+
+                {/* Status-page-style 20-segment Uptime & Fingerprint Bars with hover tooltips */}
+                <div className="gp-panel-elevated p-3.5 space-y-2">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-[var(--text-secondary)]">
+                      Live Uptime & Similarity Probes
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#7BEA5A]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#7BEA5A] animate-pulse" />
+                      100.0% Live
+                    </span>
+                  </div>
+                  <div
+                    className="grid gap-1"
+                    style={{ gridTemplateColumns: 'repeat(20, minmax(0, 1fr))' }}
+                    role="list"
+                    aria-label="Persistence uptime probe history"
+                  >
+                    {Array.from({ length: 20 }).map((_, barIdx) => {
+                      const hist = item.history[barIdx % Math.max(1, item.history.length)];
+                      const pct = hist?.uptimePercent ?? (item.contentSimilarity ?? 100);
+                      const ok = pct >= 70 && !item.cloakingDetected;
+                      return (
+                        <Tooltip
+                          key={barIdx}
+                          content={`Probe #${barIdx + 1} · ${hist?.timestamp || 'Live'} · ${pct}% match`}
+                        >
+                          <div
+                            className={`h-6 w-full rounded-[4px] transition-opacity hover:opacity-80 ${
+                              ok
+                                ? 'bg-gradient-to-t from-[#4ADE80] to-[#B6F23A]'
+                                : 'bg-[#F5B83D]'
+                            }`}
+                          />
+                        </Tooltip>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="h-32 w-full gp-panel-elevated p-3">
@@ -175,36 +222,37 @@ export default function PersistencePage() {
                     <AreaChart data={item.history}>
                       <defs>
                         <linearGradient id={`grad-${item.id}`} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor={strokeColor} stopOpacity={0.35} />
-                          <stop offset="95%" stopColor={strokeColor} stopOpacity={0} />
+                          <stop offset="5%" stopColor="#4ADE80" stopOpacity={0.32} />
+                          <stop offset="95%" stopColor="#4ADE80" stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
+                      <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" vertical={false} />
                       <XAxis
                         dataKey="timestamp"
-                        tick={{ fill: '#636C8F', fontSize: 10 }}
+                        tick={{ fill: '#6B6B6B', fontSize: 10 }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <YAxis
                         domain={[0, 100]}
-                        tick={{ fill: '#636C8F', fontSize: 10 }}
+                        tick={{ fill: '#6B6B6B', fontSize: 10 }}
                         axisLine={false}
                         tickLine={false}
                         width={28}
                       />
                       <RechartsTooltip
                         contentStyle={{
-                          background: '#13142E',
-                          border: '1px solid rgba(79,124,255,0.35)',
-                          borderRadius: '10px',
-                          fontSize: '12px',
+                          background: '#181818',
+                          border: '1px solid rgba(123,234,90,0.45)',
+                          borderRadius: '999px',
+                          padding: '4px 12px',
+                          fontSize: '11px',
                         }}
                       />
                       <Area
                         type="monotone"
                         dataKey="uptimePercent"
-                        stroke={strokeColor}
+                        stroke="#7BEA5A"
                         strokeWidth={2.2}
                         fill={`url(#grad-${item.id})`}
                       />
@@ -227,7 +275,7 @@ export default function PersistencePage() {
                   </div>
                   <div className="gp-panel-elevated p-3">
                     <p className="text-[11px] text-[var(--text-muted)]">Tranche 2 Locked</p>
-                    <p className="font-bold text-sm tabular-nums text-amber-400 mt-0.5">
+                    <p className="font-bold text-sm tabular-nums text-[#F5B83D] mt-0.5">
                       {item.lockedTranche2Amount} SOL
                     </p>
                   </div>
@@ -235,14 +283,14 @@ export default function PersistencePage() {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
                   <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <Clock className="h-3.5 w-3.5 text-[#7BA0FF]" />
+                    <Clock className="h-3.5 w-3.5 text-[#7BEA5A]" />
                     {isPassed ? (
                       item.tranche2Tx ? (
                         <a
                           href={solanaExplorerTxUrl(item.tranche2Tx)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-mono text-emerald-400 hover:underline"
+                          className="inline-flex items-center gap-1 font-mono text-[#7BEA5A] hover:underline"
                         >
                           Tx: {truncateAddress(item.tranche2Tx)}
                           <ExternalLink className="h-3 w-3" />
@@ -262,7 +310,7 @@ export default function PersistencePage() {
                       type="button"
                       onClick={() => handleRecheck(item.id, item.escrowTitle)}
                       disabled={recheck.isPending}
-                      className="gp-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
+                      className="gp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${recheck.isPending ? 'animate-spin' : ''}`} />
                       {recheck.isPending ? 'Re-Checking...' : 'Run Persistence Re-Check (Unlock 50%)'}

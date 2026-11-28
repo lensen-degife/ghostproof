@@ -1,3 +1,6 @@
+'use client';
+
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -9,6 +12,7 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
+import { EASE_OUT, MOTION_DURATION } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { EscrowStatus, VerdictDecision } from '@/types';
 
@@ -18,47 +22,47 @@ const ESCROW_STATUS_META: Record<
 > = {
   draft: {
     label: 'Draft',
-    classes: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+    classes: 'border-white/15 bg-white/[0.03] text-[var(--text-secondary)]',
     icon: FileEdit,
   },
   locked: {
     label: 'Locked',
-    classes: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+    classes: 'border-[#F5B83D]/60 bg-[#F5B83D]/10 text-[#F5B83D]',
     icon: Lock,
   },
   submitted: {
     label: 'Submitted',
-    classes: 'bg-[#4F7CFF]/15 text-[#7BA0FF] border-[#4F7CFF]/35',
+    classes: 'border-[#2DD4BF]/60 bg-[#2DD4BF]/10 text-[#2DD4BF]',
     icon: Sparkles,
   },
   verifying: {
     label: 'Verifying',
-    classes: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/35',
+    classes: 'border-[#2DD4BF]/60 bg-[#2DD4BF]/10 text-[#2DD4BF]',
     icon: Loader2,
   },
   partially_released: {
-    label: 'Partially Released',
-    classes: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+    label: 'Released',
+    classes: 'border-[#7BEA5A]/60 bg-[#7BEA5A]/10 text-[#7BEA5A]',
     icon: CheckCircle2,
   },
   persistence_check: {
     label: 'Persistence Check',
-    classes: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/35',
+    classes: 'border-[#F5B83D]/60 bg-[#F5B83D]/10 text-[#F5B83D]',
     icon: Clock,
   },
   completed: {
     label: 'Completed',
-    classes: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+    classes: 'border-white/10 bg-[#242424] text-white',
     icon: CheckCircle2,
   },
   disputed: {
     label: 'Disputed',
-    classes: 'bg-rose-500/15 text-rose-400 border-rose-500/35',
+    classes: 'border-[#FF5C5C]/60 bg-[#FF5C5C]/10 text-[#FF5C5C]',
     icon: AlertTriangle,
   },
   failed: {
     label: 'Failed',
-    classes: 'bg-red-500/15 text-red-400 border-red-500/35',
+    classes: 'border-[#FF5C5C]/60 bg-[#FF5C5C]/10 text-[#FF5C5C]',
     icon: XCircle,
   },
 };
@@ -68,18 +72,18 @@ const VERDICT_META: Record<
   { label: string; classes: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   approved: {
-    label: 'Approved',
-    classes: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35',
+    label: 'Verified',
+    classes: 'border-[#7BEA5A]/60 bg-[#7BEA5A]/10 text-[#7BEA5A]',
     icon: CheckCircle2,
   },
   rejected: {
     label: 'Rejected',
-    classes: 'bg-red-500/15 text-red-400 border-red-500/35',
+    classes: 'border-[#FF5C5C]/60 bg-[#FF5C5C]/10 text-[#FF5C5C]',
     icon: XCircle,
   },
   held: {
-    label: 'Held — Fail Closed',
-    classes: 'bg-amber-500/15 text-amber-400 border-amber-500/35',
+    label: 'Held · Fail Closed',
+    classes: 'border-[#F5B83D]/60 bg-[#F5B83D]/10 text-[#F5B83D]',
     icon: ShieldAlert,
   },
 };
@@ -87,26 +91,37 @@ const VERDICT_META: Record<
 export function StatusBadge({
   status,
   size = 'sm',
+  className,
 }: {
   status: EscrowStatus | VerdictDecision;
   size?: 'xs' | 'sm';
+  className?: string;
 }) {
   const meta =
-    status in ESCROW_STATUS_META
-      ? ESCROW_STATUS_META[status as EscrowStatus]
-      : VERDICT_META[status as VerdictDecision];
+    (ESCROW_STATUS_META as Record<string, typeof ESCROW_STATUS_META.draft>)[status] ??
+    (VERDICT_META as Record<string, typeof VERDICT_META.held>)[status] ??
+    ESCROW_STATUS_META.draft;
+
   const Icon = meta.icon;
 
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border font-medium whitespace-nowrap',
-        size === 'xs' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs',
-        meta.classes
-      )}
-    >
-      <Icon className={cn('h-3.5 w-3.5', status === 'verifying' && 'animate-spin')} />
-      {meta.label}
-    </span>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.span
+        key={meta.label}
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        transition={{ duration: MOTION_DURATION.fast, ease: EASE_OUT }}
+        className={cn(
+          'inline-flex items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap',
+          size === 'xs' ? 'px-2.5 py-0.5 text-[11px]' : 'px-3 py-1 text-xs',
+          meta.classes,
+          className
+        )}
+      >
+        <Icon className={cn('h-3.5 w-3.5 shrink-0', status === 'verifying' && 'animate-spin')} />
+        <span>{meta.label}</span>
+      </motion.span>
+    </AnimatePresence>
   );
 }

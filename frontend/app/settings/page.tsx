@@ -62,7 +62,7 @@ export default function SettingsPage() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
+                  className="gp-input w-full px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
@@ -72,7 +72,7 @@ export default function SettingsPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Optional"
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
+                  className="gp-input w-full px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
@@ -81,7 +81,7 @@ export default function SettingsPage() {
                   type="text"
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
+                  className="gp-input w-full px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
@@ -89,7 +89,7 @@ export default function SettingsPage() {
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as 'client' | 'freelancer')}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
+                  className="gp-input w-full px-3.5 py-2.5 text-sm"
                 >
                   <option value="client">Client (Payer)</option>
                   <option value="freelancer">Freelancer (Builder)</option>
@@ -101,7 +101,7 @@ export default function SettingsPage() {
           <div className="gp-panel p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold flex items-center gap-2">
-                <Volume2 className="h-4 w-4 text-[#4F7CFF]" /> Spoken Verdict Voice Settings
+                <Volume2 className="h-4 w-4 text-[#7BEA5A]" /> Spoken Verdict Voice Settings
               </h2>
               <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
                 <input
@@ -110,7 +110,7 @@ export default function SettingsPage() {
                   onChange={(e) =>
                     setVoiceSettings({ ...voiceSettings, enabled: e.target.checked })
                   }
-                  className="accent-[#4F7CFF]"
+                  className="accent-[#7BEA5A]"
                 />
                 Voice Enabled
               </label>
@@ -128,7 +128,7 @@ export default function SettingsPage() {
                       voiceLabel: e.target.options[e.target.selectedIndex].text,
                     })
                   }
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
+                  className="gp-input w-full px-3.5 py-2.5 text-sm"
                 >
                   <option value="elevenlabs-aria">ElevenLabs Referee Voice (Primary)</option>
                   <option value="webspeech-fallback">Browser Web Speech Fallback</option>
@@ -148,7 +148,7 @@ export default function SettingsPage() {
                   onChange={(e) =>
                     setVoiceSettings({ ...voiceSettings, speed: Number(e.target.value) })
                   }
-                  className="w-full accent-[#4F7CFF] mt-2"
+                  className="w-full accent-[#7BEA5A] mt-2"
                 />
               </div>
             </div>
@@ -169,21 +169,21 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => setTheme('dark')}
-                    className={`flex-1 rounded-xl border py-2 text-xs font-semibold ${
+                    className={`flex-1 rounded-full border py-2 text-xs font-semibold transition-colors ${
                       theme === 'dark'
-                        ? 'border-[#4F7CFF] bg-[#4F7CFF]/15 text-white'
-                        : 'border-[var(--border-subtle)]'
+                        ? 'border-[#7BEA5A] bg-[#181818] text-[#7BEA5A]'
+                        : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
                     }`}
                   >
-                    Dark Navy (Default)
+                    Obsidian Dark (Default)
                   </button>
                   <button
                     type="button"
                     onClick={() => setTheme('light')}
-                    className={`flex-1 rounded-xl border py-2 text-xs font-semibold ${
+                    className={`flex-1 rounded-full border py-2 text-xs font-semibold transition-colors ${
                       theme === 'light'
-                        ? 'border-[#4F7CFF] bg-[#4F7CFF]/15 text-[#4F7CFF]'
-                        : 'border-[var(--border-subtle)]'
+                        ? 'border-[#7BEA5A] bg-[#7BEA5A]/15 text-[var(--text-primary)]'
+                        : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
                     }`}
                   >
                     Light Mode
@@ -196,7 +196,7 @@ export default function SettingsPage() {
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
+                  className="gp-input w-full px-3.5 py-2.5 text-sm"
                 >
                   <option value="en">English (EN)</option>
                   <option value="es">Español (ES)</option>
@@ -208,7 +208,7 @@ export default function SettingsPage() {
 
             <button
               type="submit"
-              className="gp-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
+              className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold"
             >
               <Save className="h-4 w-4" />
               Save Preferences
@@ -219,7 +219,7 @@ export default function SettingsPage() {
         <div className="xl:col-span-5 space-y-5">
           <div className="gp-panel p-6 space-y-4">
             <h2 className="text-base font-bold flex items-center gap-2">
-              <Wallet className="h-4 w-4 text-[#4F7CFF]" /> Pollar Solana Wallet
+              <Wallet className="h-4 w-4 text-[#7BEA5A]" /> Pollar Solana Wallet
             </h2>
             {isPollarAuthenticated ? (
               <WalletButton />
@@ -227,7 +227,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={openLoginModal}
-                className="gp-btn-primary rounded-xl px-4 py-2.5 text-xs font-bold"
+                className="gp-btn-primary px-5 py-2.5 text-xs font-bold"
               >
                 Connect with Pollar
               </button>
@@ -250,11 +250,11 @@ export default function SettingsPage() {
               value={manualInput}
               onChange={(e) => setManualInput(e.target.value)}
               placeholder="Base58 Solana Devnet public key"
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2 text-xs font-mono"
+              className="gp-input w-full px-3.5 py-2.5 text-xs font-mono"
             />
             <button
               type="submit"
-              className="rounded-xl border border-[#4F7CFF]/35 bg-[#4F7CFF]/15 px-4 py-2 text-xs font-semibold text-[#7BA0FF]"
+              className="gp-btn-secondary px-4 py-2 text-xs font-semibold text-[#7BEA5A]"
             >
               Save Fallback Key
             </button>

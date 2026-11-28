@@ -43,7 +43,7 @@ export default function SupportPage() {
         <div className="lg:col-span-7 space-y-4">
           <div className="gp-panel p-6 space-y-4">
             <h2 className="text-base font-bold flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-[#4F7CFF]" /> Protocol Architecture & FAQ
+              <BookOpen className="h-4 w-4 text-[#7BEA5A]" /> Protocol Architecture & FAQ
             </h2>
             <div className="space-y-3">
               {FAQS.map((item) => {
@@ -51,7 +51,7 @@ export default function SupportPage() {
                 return (
                   <div key={item.q} className="gp-panel-elevated p-4 space-y-1.5">
                     <p className="text-sm font-bold flex items-center gap-2">
-                      <Icon className="h-4 w-4 text-[#7BA0FF]" />
+                      <Icon className="h-4 w-4 text-[#7BEA5A]" />
                       {item.q}
                     </p>
                     <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -65,23 +65,23 @@ export default function SupportPage() {
 
           <div className="gp-panel p-6 space-y-3">
             <h2 className="text-base font-bold flex items-center gap-2">
-              <HelpCircle className="h-4 w-4 text-emerald-400" /> Live Backend Endpoints
+              <HelpCircle className="h-4 w-4 text-[#2DD4BF]" /> Live Backend Endpoints
             </h2>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              Connected live to <code className="text-[#7BA0FF]">GET /api/bounties</code>,{' '}
-              <code className="text-[#7BA0FF]">POST /api/bounties</code>,{' '}
-              <code className="text-[#7BA0FF]">POST /api/submissions/verify</code>,{' '}
-              <code className="text-[#7BA0FF]">POST /api/submissions/:id/recheck</code>,{' '}
-              <code className="text-[#7BA0FF]">GET /api/transactions</code>,{' '}
-              <code className="text-[#7BA0FF]">GET /api/audit</code>, and{' '}
-              <code className="text-[#7BA0FF]">GET /api/stats</code>.
+              Connected live to <code className="text-[#7BEA5A]">GET /api/bounties</code>,{' '}
+              <code className="text-[#7BEA5A]">POST /api/bounties</code>,{' '}
+              <code className="text-[#7BEA5A]">POST /api/submissions/verify</code>,{' '}
+              <code className="text-[#7BEA5A]">POST /api/submissions/:id/recheck</code>,{' '}
+              <code className="text-[#7BEA5A]">GET /api/transactions</code>,{' '}
+              <code className="text-[#7BEA5A]">GET /api/audit</code>, and{' '}
+              <code className="text-[#7BEA5A]">GET /api/stats</code>.
             </p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="lg:col-span-5 gp-panel p-6 space-y-4 h-fit">
           <h2 className="text-base font-bold flex items-center gap-2">
-            <MessageSquare className="h-4 w-4 text-[#4F7CFF]" /> Contact Support
+            <MessageSquare className="h-4 w-4 text-[#7BEA5A]" /> Contact Support
           </h2>
           <div>
             <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Subject</label>
@@ -91,7 +91,7 @@ export default function SupportPage() {
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="Bounty ID or Solana signature"
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
+              className="gp-input w-full px-3.5 py-2.5 text-sm"
             />
           </div>
           <div>
@@ -102,10 +102,10 @@ export default function SupportPage() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Describe your question..."
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
+              className="gp-input w-full px-3.5 py-2.5 text-sm"
             />
           </div>
-          <button type="submit" className="w-full gp-btn-primary rounded-xl py-3 text-sm font-bold">
+          <button type="submit" className="w-full gp-btn-primary py-3 text-sm font-bold">
             Send Support Request
           </button>
         </form>

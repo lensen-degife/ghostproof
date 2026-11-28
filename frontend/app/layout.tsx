@@ -16,9 +16,22 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'GhostProof — AI-Referee Escrow on Solana Devnet',
+  title: {
+    default: 'GhostProof — AI-Referee Escrow on Solana Devnet',
+    template: '%s · GhostProof',
+  },
   description:
     'Verified work. Locked funds. Spoken verdicts. No ghosts. Solana Devnet freelance escrow powered by Pollar, Firecrawl, Gemini, ElevenLabs, and Supabase.',
+  icons: {
+    icon: '/icon.svg',
+  },
+  openGraph: {
+    title: 'GhostProof — AI-Referee Escrow on Solana Devnet',
+    description:
+      'Two-step persistence escrow on Solana Devnet with 5-layer anti-injection defense and spoken ElevenLabs verdicts.',
+    type: 'website',
+    siteName: 'GhostProof',
+  },
 };
 
 export default function RootLayout({
@@ -28,7 +41,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`dark ${jakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col selection:bg-[#4F7CFF]/30 selection:text-white">
+      <body className="min-h-full flex flex-col selection:bg-[#7BEA5A]/30 selection:text-white">
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

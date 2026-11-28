@@ -35,12 +35,6 @@ export function solanaExplorerTxUrl(signature: string): string {
   return `${base}/tx/${signature}?cluster=${cluster}`;
 }
 
-export function solanaExplorerAddressUrl(address: string): string {
-  const base = process.env.NEXT_PUBLIC_EXPLORER_URL || 'https://explorer.solana.com';
-  const cluster = process.env.NEXT_PUBLIC_SOLANA_CLUSTER || 'devnet';
-  return `${base}/address/${address}?cluster=${cluster}`;
-}
-
 export function truncateAddress(address: string, start = 6, end = 4): string {
   if (!address) return '—';
   if (address.length <= start + end + 3) return address;

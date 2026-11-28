@@ -21,8 +21,8 @@ export function EmptyState({
         className
       )}
     >
-      <div className="h-12 w-12 rounded-2xl bg-[#4F7CFF]/15 border border-[#4F7CFF]/25 flex items-center justify-center mb-4">
-        <Icon className="h-6 w-6 text-[#4F7CFF]" />
+      <div className="h-12 w-12 rounded-2xl gp-brand-gradient flex items-center justify-center mb-4">
+        <Icon className="h-6 w-6 text-[#0A0A0A]" />
       </div>
       <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
       <p className="text-sm text-[var(--text-secondary)] max-w-md mt-1.5">{description}</p>
@@ -41,9 +41,9 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="gp-panel flex flex-col items-center justify-center text-center py-10 px-6 border-red-500/25">
-      <div className="h-12 w-12 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center mb-4">
-        <AlertCircle className="h-6 w-6 text-red-400" />
+    <div className="gp-panel flex flex-col items-center justify-center text-center py-10 px-6 border-[#FF5C5C]/35">
+      <div className="h-12 w-12 rounded-2xl border border-[#FF5C5C]/40 bg-[#FF5C5C]/10 flex items-center justify-center mb-4">
+        <AlertCircle className="h-6 w-6 text-[#FF5C5C]" />
       </div>
       <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
       <p className="text-sm text-[var(--text-secondary)] max-w-md mt-1.5">
@@ -53,7 +53,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium hover:bg-white/10 transition-colors"
+          className="gp-btn-secondary mt-5 inline-flex items-center gap-2 px-5 py-2 text-sm font-medium"
         >
           <RefreshCw className="h-4 w-4" />
           Retry

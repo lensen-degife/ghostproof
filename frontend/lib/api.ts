@@ -33,6 +33,7 @@ export const API_BASE_URL = RAW_API_URL.endsWith('/api') ? RAW_API_URL : `${RAW_
 export const SERVER_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
 export const SOLANA_RPC_URL =
   process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'https://api.devnet.solana.com';
+export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
 
 export function getCleanDemoUrl(): string {
   if (SERVER_ORIGIN.includes('localhost') || SERVER_ORIGIN.includes('127.0.0.1')) {

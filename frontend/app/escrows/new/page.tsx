@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { CheckCircle2, Lock, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
 import { AccentBar } from '@/components/ui/AccentBar';
@@ -11,7 +12,13 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { useCreateEscrow, useEscrowVaultInfo } from '@/hooks/useEscrows';
 import { useSolanaWallet } from '@/hooks/useSolanaWallet';
-import { getErrorMessage, truncateAddress } from '@/lib/utils';
+import { fadeIn } from '@/lib/motion';
+import {
+  getErrorMessage,
+  isValidSolanaAddress,
+  solanaExplorerTxUrl,
+  truncateAddress,
+} from '@/lib/utils';
 
 export default function CreateEscrowPage() {
   const router = useRouter();
@@ -30,7 +37,13 @@ export default function CreateEscrowPage() {
   ]);
   const [fundingTx, setFundingTx] = useState('');
   const [persistenceSec, setPersistenceSec] = useState(15);
+  const [touched, setTouched] = useState({ title: false, wallet: false, amount: false });
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [createdReceipt, setCreatedReceipt] = useState<{
+    id: string;
+    code: string;
+    txHash?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (address) {
@@ -43,12 +56,18 @@ export default function CreateEscrowPage() {
   const tranche1 = Number((numericAmount / 2).toFixed(4));
   const tranche2 = Number((numericAmount - tranche1).toFixed(4));
 
+  const titleValid = title.trim().length >= 4;
+  const walletValid = isValidSolanaAddress(clientWallet);
+  const amountValid = numericAmount >= 0.01;
+
   const handleOpenConfirm = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !clientWallet.trim() || numericAmount <= 0) {
-      toast.error('Please fill in title, client Solana wallet, and reward in SOL.');
+    setTouched({ title: true, wallet: true, amount: true });
+    if (!titleValid || !walletValid || !amountValid) {
+      toast.error('Please fix the highlighted escrow fields before locking funds.');
       return;
     }
+    setCreatedReceipt(null);
     setConfirmOpen(true);
   };
 
@@ -69,9 +88,12 @@ export default function CreateEscrowPage() {
         fundingTx: fundingTx.trim() || undefined,
         persistenceWindowSeconds: persistenceSec,
       });
-      setConfirmOpen(false);
-      toast.success(`Created ${created.code} (${numericAmount} SOL) in Supabase!`);
-      router.push(`/escrows/${created.id}`);
+      setCreatedReceipt({
+        id: created.id,
+        code: created.code,
+        txHash: created.fundingTx || fundingTx.trim() || undefined,
+      });
+      toast.success(`Locked ${created.code} (${numericAmount} SOL) on Solana Devnet!`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not create escrow bounty'));
     }
@@ -81,8 +103,10 @@ export default function CreateEscrowPage() {
     <AppShell
       title="Create Solana Escrow"
       subtitle="Define testable rubric criteria, persistence window, and optional on-chain funding proof."
+      breadcrumbs={[{ label: 'Escrows', href: '/escrows' }, { label: 'New Escrow' }]}
+      backHref="/escrows"
     >
-      <form onSubmit={handleOpenConfirm} className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <form onSubmit={handleOpenConfirm} className="grid grid-cols-1 xl:grid-cols-12 gap-6 pb-20 xl:pb-0">
         <div className="xl:col-span-8 space-y-5">
           <div className="gp-panel p-6 space-y-4">
             <h2 className="text-base font-bold">1. Escrow Contract Details</h2>
@@ -91,28 +115,70 @@ export default function CreateEscrowPage() {
                 <label className="text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
                   Bounty Title *
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Landing Page with Pricing & Docs Link"
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#4F7CFF]"
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    value={title}
+                    onBlur={() => setTouched((t) => ({ ...t, title: true }))}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. Landing Page with Pricing & Docs Link"
+                    className={`gp-input w-full pl-4 pr-10 py-2.5 text-sm ${
+                      touched.title && !titleValid ? 'border-[#FF5C5C]' : ''
+                    }`}
+                  />
+                  {titleValid && (
+                    <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7BEA5A]" />
+                  )}
+                </div>
+                <AnimatePresence>
+                  {touched.title && !titleValid && (
+                    <motion.p
+                      variants={fadeIn}
+                      initial="hidden"
+                      animate="visible"
+                      exit="exit"
+                      className="text-xs text-[#FF5C5C] mt-1"
+                    >
+                      Enter at least 4 characters so the AI referee has clear scope.
+                    </motion.p>
+                  )}
+                </AnimatePresence>
               </div>
 
               <div>
                 <label className="text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
                   Client Solana Wallet Address *
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={clientWallet}
-                  onChange={(e) => setClientWallet(e.target.value)}
-                  placeholder="Base58 Solana Devnet address"
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-[#4F7CFF]"
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    value={clientWallet}
+                    onBlur={() => setTouched((t) => ({ ...t, wallet: true }))}
+                    onChange={(e) => setClientWallet(e.target.value)}
+                    placeholder="Base58 Solana Devnet address"
+                    className={`gp-input w-full pl-4 pr-10 py-2.5 text-sm font-mono ${
+                      touched.wallet && !walletValid ? 'border-[#FF5C5C]' : ''
+                    }`}
+                  />
+                  {walletValid && (
+                    <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7BEA5A]" />
+                  )}
+                </div>
+                <AnimatePresence>
+                  {touched.wallet && !walletValid && (
+                    <motion.p
+                      variants={fadeIn}
+                      initial="hidden"
+                      animate="visible"
+                      exit="exit"
+                      className="text-xs text-[#FF5C5C] mt-1"
+                    >
+                      Enter a valid Base58 Solana Devnet public key (32–44 characters).
+                    </motion.p>
+                  )}
+                </AnimatePresence>
               </div>
 
               <div>
@@ -124,25 +190,24 @@ export default function CreateEscrowPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="High-level deliverable summary..."
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#4F7CFF]"
+                  className="gp-input w-full px-4 py-2.5 text-sm"
                 />
               </div>
             </div>
           </div>
 
-          {/* Testable Acceptance Criteria Checklist */}
           <div className="gp-panel p-6 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-bold">2. Auditable Acceptance Criteria Rubric</h2>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  The quarantined Gemini fact-checker must quote evidence for every criterion below before Policy Engine authorizes SOL payout.
+                  The quarantined Gemini fact-checker must quote evidence for every criterion before Policy Engine authorizes SOL payout.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCriteria((prev) => [...prev, ''])}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#7BA0FF] hover:underline shrink-0"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#7BEA5A] hover:underline shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" /> Add Criterion
               </button>
@@ -160,14 +225,14 @@ export default function CreateEscrowPage() {
                       setCriteria(next);
                     }}
                     placeholder={`Criterion #${idx + 1}`}
-                    className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#4F7CFF]"
+                    className="gp-input flex-1 px-4 py-2 text-xs sm:text-sm"
                   />
                   {criteria.length > 1 && (
                     <button
                       type="button"
                       onClick={() => setCriteria((prev) => prev.filter((_, i) => i !== idx))}
                       aria-label="Remove criterion"
-                      className="rounded-lg p-2 text-[var(--text-muted)] hover:text-red-400"
+                      className="rounded-full p-2 text-[var(--text-muted)] hover:text-[#FF5C5C]"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -184,15 +249,23 @@ export default function CreateEscrowPage() {
                 <label className="text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
                   Reward Amount (SOL) *
                 </label>
-                <input
-                  type="number"
-                  min={0.01}
-                  step="0.01"
-                  required
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm font-bold tabular-nums focus:outline-none focus:border-[#4F7CFF]"
-                />
+                <div className="relative">
+                  <input
+                    type="number"
+                    min={0.01}
+                    step="0.01"
+                    required
+                    value={amount}
+                    onBlur={() => setTouched((t) => ({ ...t, amount: true }))}
+                    onChange={(e) => setAmount(e.target.value)}
+                    className={`gp-input w-full pl-4 pr-9 py-2.5 text-sm font-bold tabular-nums ${
+                      touched.amount && !amountValid ? 'border-[#FF5C5C]' : ''
+                    }`}
+                  />
+                  {amountValid && (
+                    <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7BEA5A]" />
+                  )}
+                </div>
               </div>
 
               <div>
@@ -204,7 +277,7 @@ export default function CreateEscrowPage() {
                   value={keywordsRaw}
                   onChange={(e) => setKeywordsRaw(e.target.value)}
                   placeholder="pricing, docs"
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#4F7CFF]"
+                  className="gp-input w-full px-4 py-2.5 text-sm"
                 />
               </div>
 
@@ -215,7 +288,7 @@ export default function CreateEscrowPage() {
                 <select
                   value={persistenceSec}
                   onChange={(e) => setPersistenceSec(Number(e.target.value))}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#4F7CFF]"
+                  className="gp-input w-full px-4 py-2.5 text-sm font-semibold"
                 >
                   <option value={15}>15 seconds (Live Demo)</option>
                   <option value={3600}>1 hour</option>
@@ -240,7 +313,7 @@ export default function CreateEscrowPage() {
                 value={fundingTx}
                 onChange={(e) => setFundingTx(e.target.value)}
                 placeholder="Optional: paste Solana Devnet transfer signature to verify on-chain funding"
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2 text-xs font-mono focus:outline-none focus:border-[#4F7CFF]"
+                className="gp-input w-full px-4 py-2 text-xs font-mono"
               />
             </div>
           </div>
@@ -249,8 +322,8 @@ export default function CreateEscrowPage() {
         <div className="xl:col-span-4 space-y-5">
           <BorderlessSavingsCard solAmount={numericAmount} label="Payout Value Preview" />
 
-          <div className="gp-panel p-6 sticky top-24 space-y-5">
-            <AccentBar color="#4F7CFF" />
+          <div className="gp-panel p-6 sticky gp-sticky-bar space-y-5">
+            <AccentBar />
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Solana Devnet Vault Summary
@@ -267,15 +340,15 @@ export default function CreateEscrowPage() {
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-[var(--text-muted)]">Tranche 1 (50% on Verify)</span>
-                <span className="font-semibold text-emerald-400 tabular-nums">{tranche1} SOL</span>
+                <span className="font-semibold text-[#7BEA5A] tabular-nums">{tranche1} SOL</span>
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-[var(--text-muted)]">Tranche 2 (50% after {persistenceSec}s)</span>
-                <span className="font-semibold text-amber-400 tabular-nums">{tranche2} SOL</span>
+                <span className="font-semibold text-[#F5B83D] tabular-nums">{tranche2} SOL</span>
               </div>
             </div>
 
-            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3.5 flex items-start gap-2.5 text-xs text-emerald-300">
+            <div className="rounded-2xl border border-[#7BEA5A]/30 bg-[#7BEA5A]/10 p-3.5 flex items-start gap-2.5 text-xs text-[#7BEA5A]">
               <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" />
               <span>
                 5-layer anti-injection defense + deterministic Policy Engine + SHA-256 SPL Memo v2 proof on Solana Devnet.
@@ -284,23 +357,62 @@ export default function CreateEscrowPage() {
 
             <button
               type="submit"
-              className="w-full gp-btn-primary rounded-xl py-3.5 text-sm font-bold flex items-center justify-center gap-2"
+              className="gp-btn-primary w-full py-3.5 text-sm flex items-center justify-center gap-2 active:scale-[0.97]"
             >
               <Lock className="h-4 w-4" />
-              Publish Solana Escrow ({numericAmount} SOL)
+              Lock Funds in Escrow ({numericAmount} SOL)
             </button>
           </div>
         </div>
       </form>
+
+      {/* Mobile / Tablet Sticky Action Bar */}
+      <div className="xl:hidden fixed bottom-16 lg:bottom-0 left-0 lg:left-[var(--sidebar-w,260px)] right-0 z-20 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 px-4 py-3 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-[11px] text-[var(--text-muted)]">Escrow Total</p>
+          <p className="text-sm font-bold tabular-nums text-[#7BEA5A]">{numericAmount} SOL</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleOpenConfirm}
+          className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold"
+        >
+          <Lock className="h-3.5 w-3.5" />
+          Lock Funds
+        </button>
+      </div>
 
       <ConfirmModal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleConfirmLock}
         loading={createEscrow.isPending}
-        title="Confirm Solana Escrow Creation"
-        description={`Publish "${title}" with ${numericAmount} SOL reward, ${criteria.filter(Boolean).length} rubric criteria, and ${persistenceSec}s persistence window.`}
-        confirmLabel="Create Escrow Now"
+        holdToConfirm
+        holdLabel="Hold 1s to Lock Funds"
+        title="Confirm Escrow Fund Lock"
+        description={`Review exact amount, destination vault, and ${criteria.filter(Boolean).length} rubric checks before locking SOL.`}
+        amountSummary={{
+          amount: `${numericAmount} SOL (${tranche1} + ${tranche2} SOL split)`,
+          destination: vaultInfo?.vaultAddress || clientWallet,
+          hint: 'Funds stay locked unless the referee verifies your deliverable.',
+        }}
+        successReceipt={
+          createdReceipt
+            ? {
+                title: `${createdReceipt.code} Funds Locked`,
+                subtitle: `${numericAmount} SOL secured on Solana Devnet with fail-closed AI guard.`,
+                txHash: createdReceipt.txHash,
+                explorerUrl: createdReceipt.txHash
+                  ? solanaExplorerTxUrl(createdReceipt.txHash)
+                  : undefined,
+                ctaLabel: 'Open Escrow Vault',
+                onCta: () => {
+                  setConfirmOpen(false);
+                  router.push(`/escrows/${createdReceipt.id}`);
+                },
+              }
+            : null
+        }
       />
     </AppShell>
   );

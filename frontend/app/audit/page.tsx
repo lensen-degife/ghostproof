@@ -78,7 +78,7 @@ export default function AuditPage() {
           <p className="text-sm font-semibold">{row.action}</p>
           <p className="text-xs text-[var(--text-secondary)] max-w-md">{row.detail}</p>
           {row.txHash && (
-            <p className="text-[11px] font-mono text-[#7BA0FF] mt-0.5">
+            <p className="text-[11px] font-mono text-[#7BEA5A] mt-0.5">
               Tx: {truncateAddress(row.txHash)}
             </p>
           )}
@@ -90,15 +90,15 @@ export default function AuditPage() {
       header: 'Outcome',
       render: (row) => {
         const colors: Record<AuditEvent['outcome'], string> = {
-          released: 'bg-emerald-500/15 text-emerald-400',
-          verified: 'bg-emerald-500/15 text-emerald-300',
-          locked: 'bg-amber-500/15 text-amber-400',
-          blocked: 'bg-red-500/15 text-red-400',
-          flagged: 'bg-rose-500/15 text-rose-400',
-          info: 'bg-[#4F7CFF]/15 text-[#7BA0FF]',
+          released: 'border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 text-[#7BEA5A]',
+          verified: 'border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 text-[#7BEA5A]',
+          locked: 'border border-[#F5B83D]/45 bg-[#F5B83D]/10 text-[#F5B83D]',
+          blocked: 'border border-[#FF5C5C]/45 bg-[#FF5C5C]/10 text-[#FF5C5C]',
+          flagged: 'border border-[#FF5C5C]/45 bg-[#FF5C5C]/10 text-[#FF5C5C]',
+          info: 'border border-[#2DD4BF]/45 bg-[#2DD4BF]/10 text-[#2DD4BF]',
         };
         return (
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${colors[row.outcome]}`}>
+          <span className={`rounded-full px-3 py-0.5 text-xs font-semibold capitalize ${colors[row.outcome]}`}>
             {row.outcome}
           </span>
         );
@@ -115,9 +115,9 @@ export default function AuditPage() {
             e.stopPropagation();
             setListeningEvent(row);
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#4F7CFF]/35 bg-[#4F7CFF]/15 px-3 py-1.5 text-xs font-semibold text-[#7BA0FF] hover:bg-[#4F7CFF]/25"
+          className="gp-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
         >
-          <Volume2 className="h-3.5 w-3.5" />
+          <Volume2 className="h-3.5 w-3.5 text-[#7BEA5A]" />
           Listen
         </button>
       ),
@@ -132,9 +132,9 @@ export default function AuditPage() {
         <button
           type="button"
           onClick={handleExport}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold hover:border-[#4F7CFF]/50"
+          className="gp-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold"
         >
-          <Download className="h-4 w-4" />
+          <Download className="h-4 w-4 text-[#7BEA5A]" />
           Export CSV
         </button>
       }
@@ -151,13 +151,13 @@ export default function AuditPage() {
 
       <div className="gp-panel p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search audit events, escrows, actors..."
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#4F7CFF]"
+            className="gp-input w-full rounded-full pl-9 pr-4 py-2 text-sm"
           />
         </div>
 
@@ -165,7 +165,7 @@ export default function AuditPage() {
           value={outcomeFilter}
           onChange={(e) => setOutcomeFilter(e.target.value as 'all' | AuditEvent['outcome'])}
           aria-label="Filter audit outcome"
-          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-sm focus:outline-none focus:border-[#4F7CFF]"
+          className="gp-input rounded-full px-4 py-2 text-sm"
         >
           <option value="all">All Outcomes</option>
           <option value="released">Released</option>
@@ -183,6 +183,24 @@ export default function AuditPage() {
         loading={isLoading}
         error={error ? (error as Error).message : null}
         onRetry={() => refetch()}
+        renderExpandedRow={(row) => (
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="space-y-1 max-w-2xl">
+              <p className="font-semibold text-[var(--text-primary)]">
+                Full Audit Detail · {row.escrowTitle}
+              </p>
+              <p className="text-[var(--text-secondary)]">{row.detail}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setListeningEvent(row)}
+              className="gp-btn-primary inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold"
+            >
+              <Volume2 className="h-3.5 w-3.5" />
+              Play Spoken Audit
+            </button>
+          </div>
+        )}
       />
     </AppShell>
   );

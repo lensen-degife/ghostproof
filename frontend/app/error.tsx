@@ -17,9 +17,9 @@ export default function GlobalError({
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)] p-4">
-      <div className="gp-panel max-w-md w-full p-8 text-center space-y-4 border-red-500/30">
-        <div className="h-14 w-14 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center mx-auto">
-          <AlertTriangle className="h-7 w-7 text-red-400" />
+      <div className="gp-panel max-w-md w-full p-8 text-center space-y-4 border-[#FF5C5C]/35">
+        <div className="h-14 w-14 rounded-2xl bg-[#FF5C5C]/15 border border-[#FF5C5C]/35 flex items-center justify-center mx-auto">
+          <AlertTriangle className="h-7 w-7 text-[#FF5C5C]" />
         </div>
         <h1 className="text-xl font-bold">Fail-Closed UI Recovery</h1>
         <p className="text-sm text-[var(--text-secondary)]">
@@ -29,14 +29,14 @@ export default function GlobalError({
           <button
             type="button"
             onClick={reset}
-            className="gp-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+            className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold"
           >
             <RefreshCw className="h-4 w-4" />
             Try Again
           </button>
           <Link
             href="/dashboard"
-            className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold hover:bg-white/10"
+            className="gp-btn-secondary px-5 py-2.5 text-sm font-semibold"
           >
             Dashboard
           </Link>

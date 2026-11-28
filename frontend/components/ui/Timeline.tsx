@@ -1,4 +1,9 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Check, Clock, Lock, ShieldAlert, Unlock } from 'lucide-react';
+import { EASE_OUT, MOTION_DURATION } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { EscrowStatus } from '@/types';
 
@@ -38,26 +43,53 @@ export function Timeline({
   status,
   splitFirst = 50,
   splitSecond = 50,
+  recheckAvailableAt,
 }: {
   status: EscrowStatus;
   splitFirst?: number;
   splitSecond?: number;
+  recheckAvailableAt?: string;
 }) {
   const { index: activeIndex, failed } = getCompletedIndex(status);
+  const [remainingSec, setRemainingSec] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!recheckAvailableAt || status === 'completed') return;
+    const update = () => {
+      const diff = Math.max(
+        0,
+        Math.ceil((new Date(recheckAvailableAt).getTime() - Date.now()) / 1000)
+      );
+      setRemainingSec(diff);
+    };
+    const raf = requestAnimationFrame(update);
+    const id = window.setInterval(update, 1000);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearInterval(id);
+    };
+  }, [recheckAvailableAt, status]);
 
   return (
     <div className="w-full overflow-x-auto pb-2">
-      <div className="min-w-[620px] grid grid-cols-6 gap-2 relative">
+      <div className="min-w-[640px] grid grid-cols-6 gap-2 relative">
         {STAGES.map((stage, idx) => {
           const isDone = !failed ? idx < activeIndex || status === 'completed' : idx < activeIndex;
           const isCurrent = idx === activeIndex && status !== 'completed';
           const isFailedStep = failed && idx === activeIndex;
+          const isLockedSecond =
+            stage.key === 'released_2' && status !== 'completed' && !isFailedStep;
+          const isUnlockedSecond = stage.key === 'released_2' && status === 'completed';
 
           const sub =
             stage.key === 'released_1'
               ? `${splitFirst}% Tranche`
               : stage.key === 'released_2'
-                ? `${splitSecond}% Tranche`
+                ? isUnlockedSecond
+                  ? `${splitSecond}% Unlocked`
+                  : remainingSec !== null && remainingSec > 0
+                    ? `Unlocks in ${remainingSec}s`
+                    : `${splitSecond}% Locked`
                 : stage.key === 'locked'
                   ? 'Vault Held'
                   : stage.key === 'verified'
@@ -71,51 +103,76 @@ export function Timeline({
               {idx < STAGES.length - 1 && (
                 <div
                   aria-hidden="true"
-                  className={cn(
-                    'absolute top-5 left-1/2 w-full h-[2px]',
-                    isDone ? 'bg-gradient-to-r from-[#4F7CFF] to-emerald-400' : 'bg-white/10'
-                  )}
-                />
+                  className="absolute top-5 left-1/2 w-full h-[2px] bg-[#2A2A2A] overflow-hidden"
+                >
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: isDone ? 1 : 0 }}
+                    transition={{
+                      duration: MOTION_DURATION.slow,
+                      ease: EASE_OUT,
+                      delay: idx * 0.05,
+                    }}
+                    className="h-full w-full origin-left gp-brand-gradient"
+                  />
+                </div>
               )}
 
-              <div
+              <motion.div
+                layout
+                initial={false}
+                animate={{ scale: isCurrent || isUnlockedSecond ? 1.04 : 1 }}
+                transition={{ duration: MOTION_DURATION.base, ease: EASE_OUT }}
                 className={cn(
-                  'relative z-10 h-10 w-10 rounded-full flex items-center justify-center border transition-all',
+                  'relative z-10 h-10 w-10 rounded-full flex items-center justify-center border transition-colors',
                   isFailedStep
-                    ? 'bg-red-500/20 border-red-400 text-red-400 shadow-[0_0_18px_rgba(239,68,68,0.45)]'
+                    ? 'bg-[#FF5C5C]/15 border-[#FF5C5C] text-[#FF5C5C]'
                     : isDone
-                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                      ? 'gp-brand-gradient border-transparent text-[#0A0A0A]'
                       : isCurrent
-                        ? 'bg-[#4F7CFF] border-[#7BA0FF] text-white shadow-[0_0_20px_rgba(79,124,255,0.65)]'
-                        : 'bg-[var(--bg-surface-elevated)] border-white/10 text-[var(--text-muted)]'
+                        ? 'bg-[var(--bg-surface-elevated)] border-2 border-[#7BEA5A] text-[#7BEA5A]'
+                        : isLockedSecond
+                          ? 'bg-[#F5B83D]/10 border-[#F5B83D]/70 text-[#F5B83D]'
+                          : 'bg-[var(--bg-surface)] border-[#2E2E2E] text-[var(--text-muted)]'
                 )}
               >
                 {isFailedStep ? (
                   <ShieldAlert className="h-4 w-4" />
+                ) : isUnlockedSecond ? (
+                  <Unlock className="h-4 w-4 stroke-[2.2]" />
                 ) : isDone ? (
-                  <Check className="h-4 w-4" />
-                ) : stage.key === 'locked' ? (
+                  <Check className="h-4 w-4 stroke-[2.5]" />
+                ) : isLockedSecond || stage.key === 'locked' ? (
                   <Lock className="h-4 w-4" />
-                ) : stage.key === 'released_1' || stage.key === 'released_2' ? (
+                ) : stage.key === 'released_1' ? (
                   <Unlock className="h-4 w-4" />
                 ) : (
                   <Clock className="h-4 w-4" />
                 )}
-              </div>
+              </motion.div>
 
               <p
                 className={cn(
                   'mt-2.5 text-xs font-semibold',
                   isFailedStep
-                    ? 'text-red-400'
+                    ? 'text-[#FF5C5C]'
                     : isDone || isCurrent
                       ? 'text-[var(--text-primary)]'
-                      : 'text-[var(--text-muted)]'
+                      : isLockedSecond
+                        ? 'text-[#F5B83D]'
+                        : 'text-[var(--text-muted)]'
                 )}
               >
                 {stage.label}
               </p>
-              <p className="text-[11px] text-[var(--text-muted)]">{sub}</p>
+              <p
+                className={cn(
+                  'text-[11px] tabular-nums',
+                  isLockedSecond ? 'text-[#F5B83D]/90 font-medium' : 'text-[var(--text-muted)]'
+                )}
+              >
+                {sub}
+              </p>
             </div>
           );
         })}
