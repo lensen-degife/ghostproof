@@ -1,26 +1,146 @@
 @import "tailwindcss";
+@import "@rainbow-me/rainbowkit/styles.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root,
+html.dark {
+  --bg-canvas: #0B0B1F;
+  --bg-sidebar: #101126;
+  --bg-surface: #13142E;
+  --bg-surface-elevated: #191B3A;
+  --bg-input: #0C0D22;
+  --border-subtle: rgba(255, 255, 255, 0.065);
+  --border-strong: rgba(79, 124, 255, 0.35);
+  --text-primary: #F8FAFC;
+  --text-secondary: #8E97BA;
+  --text-muted: #5F688B;
+  --accent-primary: #4F7CFF;
+  --accent-secondary: #3B5BDB;
+  --accent-green: #22C55E;
+  --accent-amber: #F59E0B;
+  --accent-red: #EF4444;
+  --accent-cyan: #06B6D4;
+  --radius-card: 18px;
+  --radius-pill: 12px;
+  --shadow-card: 0 14px 36px -10px rgba(3, 4, 18, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  --shadow-glow: 0 10px 26px -4px rgba(79, 124, 255, 0.46);
+}
+
+html.light {
+  --bg-canvas: #F3F5FC;
+  --bg-sidebar: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #F6F8FF;
+  --bg-input: #EEF1F9;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(59, 91, 219, 0.28);
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+  --accent-primary: #4F7CFF;
+  --accent-secondary: #3B5BDB;
+  --accent-green: #16A34A;
+  --accent-amber: #D97706;
+  --accent-red: #DC2626;
+  --accent-cyan: #0891B2;
+  --radius-card: 18px;
+  --radius-pill: 12px;
+  --shadow-card: 0 10px 28px -8px rgba(15, 23, 42, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+  --shadow-glow: 0 10px 24px -4px rgba(59, 91, 219, 0.35);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--bg-canvas);
+  --color-sidebar: var(--bg-sidebar);
+  --color-surface: var(--bg-surface);
+  --color-surface-elevated: var(--bg-surface-elevated);
+  --color-input: var(--bg-input);
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-brand: var(--accent-primary);
+  --color-brand-deep: var(--accent-secondary);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  border-color: var(--border-subtle);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  overflow-x: hidden;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+/* Signature Ghost-Proof Surface & Gradient Utilities */
+.gp-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.gp-panel-elevated {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+}
+
+.gp-btn-primary {
+  background: linear-gradient(90deg, #4F7CFF 0%, #3B5BDB 100%);
+  color: #ffffff;
+  box-shadow: var(--shadow-glow);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.gp-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 12px 30px -4px rgba(79, 124, 255, 0.58);
+}
+
+.gp-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.gp-nav-active {
+  background: linear-gradient(90deg, #4F7CFF 0%, #3B5BDB 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 24px -4px rgba(79, 124, 255, 0.48);
+}
+
+.gp-dashed-add {
+  border: 1.5px dashed rgba(79, 124, 255, 0.42);
+  background: rgba(79, 124, 255, 0.04);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.gp-dashed-add:hover {
+  border-color: rgba(79, 124, 255, 0.78);
+  background: rgba(79, 124, 255, 0.09);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(142, 151, 186, 0.22);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(142, 151, 186, 0.4);
 }
