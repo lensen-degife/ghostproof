@@ -490,9 +490,9 @@ export function Topbar() {
             ) : address ? (
               <Link
                 href="/connect"
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[var(--bg-surface-elevated)] pl-2 pr-3 py-1.5 text-xs font-mono font-semibold text-[var(--text-primary)] hover:border-white/30 transition-colors"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[var(--bg-surface-elevated)] pl-2 pr-3 py-1.5 text-xs font-mono font-normal text-[var(--text-primary)] hover:border-white/30 transition-colors"
               >
-                <span className="h-5 w-5 rounded-full bg-[#07C927] flex items-center justify-center text-[9px] font-bold text-[#0A0A0A]">
+                <span className="h-5 w-5 rounded-full bg-[#07C927] flex items-center justify-center text-[9px] font-medium text-[#0A0A0A]">
                   {address.slice(0, 2)}
                 </span>
                 <span className="hidden sm:inline">{truncateAddress(address)}</span>
@@ -502,7 +502,7 @@ export function Topbar() {
               <button
                 type="button"
                 onClick={openLoginModal}
-                className="gp-btn-primary inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 text-xs font-bold active:scale-[0.97]"
+                className="gp-btn-primary inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 text-xs font-medium active:scale-[0.97]"
               >
                 <span className="sm:hidden">Wallet</span>
                 <span className="hidden sm:inline">{t.topbar.connectWallet}</span>

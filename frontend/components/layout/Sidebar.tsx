@@ -63,10 +63,10 @@ export function BrandLogo({ collapsed = false }: { collapsed?: boolean }) {
       </div>
       {!collapsed && (
         <div className="flex flex-col leading-none">
-          <span className="text-lg font-extrabold tracking-[-0.03em] text-[var(--text-primary)]">
+          <span className="text-lg font-bold tracking-[-0.03em] text-[var(--text-primary)]">
             GhostProof
           </span>
-          <span className="text-[10px] font-semibold tracking-widest uppercase text-[var(--text-secondary)] mt-0.5">
+          <span className="text-[10px] font-medium tracking-widest uppercase text-[var(--text-secondary)] mt-0.5">
             Solana Escrow
           </span>
         </div>

@@ -71,7 +71,33 @@ html.light {
   --color-brand: var(--accent-primary);
   --color-brand-deep: var(--accent-secondary);
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, monospace;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 400;
+    overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+  }
+
+  button, label {
+    font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 500;
+  }
+
+  code, pre, kbd, samp {
+    font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+    font-weight: 400;
+  }
 }
 
 * {
@@ -85,14 +111,6 @@ html {
 
 h1, h2, h3, h4, section[id], [data-anchor] {
   scroll-margin-top: 88px;
-}
-
-body {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  overflow-x: hidden;
-  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 *:focus-visible {
@@ -202,7 +220,8 @@ html.light .gp-brand-gradient {
 .gp-btn-primary {
   background: #F4F4F5;
   color: #141414;
-  font-weight: 700;
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-brand);
   transition: transform 0.15s ease, background-color 0.18s ease, opacity 0.18s ease;
@@ -228,6 +247,8 @@ html.light .gp-btn-primary:hover:not(:disabled) {
 .gp-btn-secondary {
   background: var(--bg-surface-elevated);
   color: var(--text-primary);
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
   transition: border-color 0.18s ease, background-color 0.18s ease;
@@ -290,11 +311,19 @@ html.light .gp-input:focus {
   box-shadow: var(--shadow-modal);
 }
 
-.tabular-nums {
+.font-mono {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-weight: 400;
+}
+
+.tabular-nums,
+.gp-price {
   font-variant-numeric: tabular-nums;
 }
 
 .gp-hero-num {
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }

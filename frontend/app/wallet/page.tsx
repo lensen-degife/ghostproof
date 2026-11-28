@@ -113,13 +113,13 @@ export default function WalletPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div>
             <p className="text-xs text-[var(--text-secondary)]">Connected Pollar Balance</p>
-            <p className="text-3xl font-bold tabular-nums mt-1">
+            <p className="text-3xl font-bold gp-hero-num tabular-nums mt-1">
               {address ? formatSol(solBalance ?? 0) : 'Not Connected'}
             </p>
           </div>
           <div>
             <p className="text-xs text-[var(--text-secondary)]">Escrow Vault Balance</p>
-            <p className="text-3xl font-bold tabular-nums text-[#F5B83D] mt-1">
+            <p className="text-3xl font-bold gp-hero-num tabular-nums text-[#F5B83D] mt-1">
               {vaultLoading
                 ? 'Checking...'
                 : vaultError || !vaultInfo
@@ -129,7 +129,7 @@ export default function WalletPage() {
           </div>
           <div>
             <p className="text-xs text-[var(--text-secondary)]">Total Verified Payouts</p>
-            <p className="text-3xl font-bold tabular-nums text-[#16D94B] mt-1">
+            <p className="text-3xl font-bold gp-hero-num tabular-nums text-[#16D94B] mt-1">
               {formatSol(stats?.totalSolReleased ?? 0)}
             </p>
           </div>
@@ -139,7 +139,7 @@ export default function WalletPage() {
           <div className="space-y-2">
             <AccentBar color="#16D94B" />
             <p className="text-xs text-[var(--text-secondary)]">Escrow Vault Public Key</p>
-            <p className="text-xs font-mono font-bold">
+            <p className="text-xs font-mono font-normal">
               {vaultLoading
                 ? 'Checking...'
                 : vaultError || !vaultInfo?.vaultAddress
@@ -150,12 +150,12 @@ export default function WalletPage() {
           <div className="space-y-2">
             <AccentBar color="#07C927" />
             <p className="text-xs text-[var(--text-secondary)]">On-Chain Attestation</p>
-            <p className="text-sm font-bold">SPL Memo v2 (SHA-256)</p>
+            <p className="text-sm font-semibold">SPL Memo v2 (SHA-256)</p>
           </div>
           <div className="space-y-2">
             <AccentBar color="#64D2B4" />
             <p className="text-xs text-[var(--text-secondary)]">Live SOL Rate</p>
-            <p className="text-sm font-bold">
+            <p className="text-sm font-semibold tabular-nums">
               {vaultLoading
                 ? 'Checking...'
                 : vaultError || !vaultInfo?.solUsd

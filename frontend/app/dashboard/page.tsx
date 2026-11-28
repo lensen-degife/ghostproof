@@ -164,7 +164,7 @@ export default function DashboardPage() {
         role === 'client' ? (
           <Link
             href="/escrows/new"
-            className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold active:scale-[0.97]"
+            className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium active:scale-[0.97]"
           >
             <Plus className="h-4 w-4" />
             {t.pages.newSolanaEscrow}
@@ -172,7 +172,7 @@ export default function DashboardPage() {
         ) : (
           <Link
             href="/submit"
-            className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold active:scale-[0.97]"
+            className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium active:scale-[0.97]"
           >
             <Sparkles className="h-4 w-4" />
             {t.pages.submitDeliverable}
@@ -280,7 +280,7 @@ export default function DashboardPage() {
                 {totalRewardUsd !== null && (
                   <>
                     {' '}
-                    <span className="text-sm font-semibold text-[#16D94B]">
+                    <span className="text-sm font-semibold tabular-nums text-[#16D94B]">
                       (<CountUpNumber value={totalRewardUsd} decimals={2} prefix="$" suffix=" USD" />)
                     </span>
                   </>
@@ -346,7 +346,7 @@ export default function DashboardPage() {
                   {formatSol(stats?.totalSolReward ?? 0)}
                 </p>
               </div>
-              <Link href="/escrows" className="gp-btn-secondary px-3 py-1 text-[11px] font-semibold">
+              <Link href="/escrows" className="gp-btn-secondary px-3 py-1 text-[11px] font-medium">
                 {t.pages.allEscrows}
               </Link>
             </div>
@@ -364,16 +364,16 @@ export default function DashboardPage() {
 
           <div className="gp-panel p-5 border-white/15 bg-[#212121] flex flex-col justify-between gap-4 gp-card-interactive">
             <div>
-              <h3 className="text-xl font-extrabold tracking-[-0.02em] text-[var(--text-primary)] leading-tight">
+              <h3 className="text-xl font-bold tracking-[-0.02em] text-[var(--text-primary)] leading-tight">
                 {t.pages.verifyUnlockTitle}
               </h3>
-              <p className="text-xs font-medium text-[var(--text-secondary)] mt-1">
+              <p className="text-xs font-normal text-[var(--text-secondary)] mt-1">
                 5-layer anti-injection shield + Solana Memo proof.
               </p>
             </div>
             <Link
               href="/submit"
-              className="gp-btn-primary inline-flex items-center justify-between gap-2.5 self-start px-5 py-2.5 text-xs font-bold"
+              className="gp-btn-primary inline-flex items-center justify-between gap-2.5 self-start px-5 py-2.5 text-xs font-medium"
             >
               <span>{t.pages.runLiveVerification}</span>
               <ArrowRight className="h-3.5 w-3.5" />

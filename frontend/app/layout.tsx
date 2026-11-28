@@ -6,13 +6,13 @@ import './globals.css';
 const jakarta = Plus_Jakarta_Sans({
   variable: '--font-jakarta',
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '500', '600', '700'],
 });
 
 const jetbrainsMono = JetBrains_Mono({
-  variable: '--font-mono',
+  variable: '--font-jetbrains-mono',
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
+  weight: ['400'],
 });
 
 export const metadata: Metadata = {
