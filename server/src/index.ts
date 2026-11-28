@@ -216,36 +216,41 @@ app.get('/demo/clean', (_req, res) => {
     <html lang="en">
       <head>
         <meta charset="utf-8" />
-        <title>GhostPay Cloud — Developer Pricing & Documentation</title>
+        <title>GhostPay Cloud — Developer API Landing Page, Pricing & Docs</title>
       </head>
       <body style="font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;line-height:1.6;">
-        <header>
-          <h1>GhostPay Cloud — Borderless Solana Developer API</h1>
-          <p>Instant Solana Devnet & Mainnet settlement infrastructure for global developer teams.</p>
-          <nav>
-            <a href="#pricing">Pricing</a> |
-            <a href="#docs">Docs</a> |
-            <a href="#install">Install Guide</a>
-          </nav>
-        </header>
-        <section id="pricing">
-          <h2>Pricing Tiers</h2>
-          <ul>
-            <li><strong>Starter ($0/mo):</strong> 10,000 API calls, Solana Devnet sandbox, webhook logs.</li>
-            <li><strong>Pro ($49/mo):</strong> 1M API calls, priority RPC routing, automated escrow webhooks.</li>
-            <li><strong>Enterprise (Custom):</strong> Dedicated Solana validators, SLA guarantees, audit exports.</li>
-          </ul>
-        </section>
-        <section id="docs">
-          <h2>Documentation & Quick Install</h2>
-          <p>Read our full <a href="#docs">docs</a> for SDK initialization and usage examples.</p>
-          <h3>Install</h3>
-          <pre><code>npm install @ghostpay/sdk</code></pre>
-          <h3>Usage</h3>
-          <pre><code>import { GhostPay } from '@ghostpay/sdk';
+        <main>
+          <section id="hero">
+            <h1>GhostPay Cloud — Borderless Solana Developer API</h1>
+            <p>
+              GhostPay Cloud is a developer infrastructure product that provides instant Solana Devnet & Mainnet escrow APIs, webhook automation, and cross-border settlement SDKs for global software teams.
+            </p>
+            <p>
+              Quick links:
+              <a href="#pricing">Pricing Plans</a> |
+              <a href="#docs">Developer Docs</a> |
+              <a href="#install">SDK Install Guide</a>
+            </p>
+          </section>
+          <section id="pricing">
+            <h2>Pricing Tiers</h2>
+            <ul>
+              <li><strong>Starter ($0/mo):</strong> 10,000 API calls, Solana Devnet sandbox, webhook logs.</li>
+              <li><strong>Pro ($49/mo):</strong> 1M API calls, priority RPC routing, automated escrow webhooks.</li>
+              <li><strong>Enterprise (Custom):</strong> Dedicated Solana validators, SLA guarantees, audit exports.</li>
+            </ul>
+          </section>
+          <section id="docs">
+            <h2>Documentation & Quick Install</h2>
+            <p>Read our full <a href="#docs">docs</a> for API authentication, SDK initialization, and usage examples.</p>
+            <h3>Install</h3>
+            <pre><code>npm install @ghostpay/sdk</code></pre>
+            <h3>Usage</h3>
+            <pre><code>import { GhostPay } from '@ghostpay/sdk';
 const client = new GhostPay({ network: 'devnet' });
 await client.createEscrow({ amountSol: 0.1 });</code></pre>
-        </section>
+          </section>
+        </main>
       </body>
     </html>
   `);

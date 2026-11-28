@@ -51,10 +51,11 @@ export interface ContentFingerprint {
 }
 
 export async function scrapeLiveUrl(url: string) {
-  // maxAge: 0 forces a live fetch (critical for Persistence Re-Check)
+  // maxAge: 0 forces a live fetch; onlyMainContent: false preserves landing <header>/<nav> Pricing & Docs links
   const doc = await firecrawl.scrape(url, {
     formats: ['markdown', 'html'],
     maxAge: 0,
+    onlyMainContent: false,
   });
 
   const markdown = doc.markdown || '';
