@@ -1,13 +1,14 @@
 /**
  * LIVE SOLANA DEVNET + SUPABASE FIELD MAPPERS
- * ------------------------------------------
- * Maps the live Express/Supabase backend (`server/src/index.ts`) responses
- * (`bounties` joined with `submissions`) into typed UI domain models.
+ * Maps live Express/Supabase responses including v2 security guard,
+ * rubric criteria, content fingerprints, anti-cloaking, and appeal metadata.
  */
 
 import { truncateAddress } from './utils';
 import type {
   CreateEscrowInput,
+  CriterionResult,
+  DefenseLayerResult,
   Deliverable,
   Dispute,
   Escrow,
@@ -23,10 +24,14 @@ import type {
 
 export const API_ENDPOINTS = {
   health: '/health',
+  escrowInfo: '/escrow/info',
   bounties: '/bounties',
   bountyById: (id: string) => `/bounties/${id}`,
   verifySubmission: '/submissions/verify',
   recheckSubmission: (id: string) => `/submissions/${id}/recheck`,
+  verifyProof: (id: string) => `/submissions/${id}/verify-proof`,
+  appealSubmission: (id: string) => `/submissions/${id}/appeal`,
+  persistenceAutoRun: '/persistence/auto-run',
   transactions: '/transactions',
   audit: '/audit',
   stats: '/stats',
@@ -46,6 +51,7 @@ export interface BackendStats {
 
 export interface BackendTransaction {
   id: string;
+  submission_id?: string;
   hash: string;
   escrow_id: string;
   escrow_title: string;
@@ -83,6 +89,18 @@ export interface BackendSubmission {
   status: string;
   injection_detected?: boolean;
   injection_evidence?: string | null;
+  threat_category?: string | null;
+  threat_score?: number | null;
+  defense_layers?: DefenseLayerResult[] | null;
+  criteria_results?: CriterionResult[] | null;
+  initial_content_hash?: string | null;
+  initial_word_count?: number | null;
+  recheck_content_hash?: string | null;
+  content_similarity?: number | null;
+  cloaking_detected?: boolean | null;
+  audit_hash?: string | null;
+  appeal_reason?: string | null;
+  appeal_status?: string | null;
   stage1_passed?: boolean;
   stage2_summary?: string | null;
   evidence_quotes?: string[] | null;
@@ -98,6 +116,9 @@ export interface BackendBounty {
   title: string;
   description: string;
   required_keywords?: string[] | null;
+  acceptance_criteria?: string[] | null;
+  funding_tx?: string | null;
+  persistence_window_seconds?: number | null;
   reward_sol: number;
   client_wallet: string;
   status: string;
@@ -114,6 +135,21 @@ export function mapSubmissionRecord(raw: BackendSubmission): SubmissionRecord {
     status: raw.status,
     injectionDetected: Boolean(raw.injection_detected),
     injectionEvidence: raw.injection_evidence ?? null,
+    threatCategory: raw.threat_category ?? null,
+    threatScore: raw.threat_score !== null && raw.threat_score !== undefined ? Number(raw.threat_score) : 0,
+    defenseLayers: Array.isArray(raw.defense_layers) ? raw.defense_layers : [],
+    criteriaResults: Array.isArray(raw.criteria_results) ? raw.criteria_results : [],
+    initialContentHash: raw.initial_content_hash ?? null,
+    initialWordCount: raw.initial_word_count ?? null,
+    recheckContentHash: raw.recheck_content_hash ?? null,
+    contentSimilarity:
+      raw.content_similarity !== null && raw.content_similarity !== undefined
+        ? Number(raw.content_similarity)
+        : null,
+    cloakingDetected: Boolean(raw.cloaking_detected),
+    auditHash: raw.audit_hash ?? null,
+    appealReason: raw.appeal_reason ?? null,
+    appealStatus: raw.appeal_status ?? null,
     stage1Passed: Boolean(raw.stage1_passed),
     stage2Summary: raw.stage2_summary ?? null,
     evidenceQuotes: Array.isArray(raw.evidence_quotes) ? raw.evidence_quotes : [],
@@ -127,7 +163,11 @@ export function mapSubmissionRecord(raw: BackendSubmission): SubmissionRecord {
 
 function deriveEscrowStatus(bountyStatus: string, latestSub?: SubmissionRecord): EscrowStatus {
   if (bountyStatus === 'completed' || latestSub?.status === 'completed') return 'completed';
-  if (bountyStatus === 'tranche1_paid' || latestSub?.status === 'tranche1_paid') {
+  if (
+    bountyStatus === 'tranche1_paid' ||
+    latestSub?.status === 'tranche1_paid' ||
+    latestSub?.status === 'rechecking'
+  ) {
     return 'persistence_check';
   }
   if (latestSub?.status === 'blocked_injection') return 'disputed';
@@ -137,35 +177,44 @@ function deriveEscrowStatus(bountyStatus: string, latestSub?: SubmissionRecord):
 }
 
 export function mapSubmissionToVerdict(sub: SubmissionRecord, bountyTitle: string): Verdict {
-  const decision: VerdictDecision = sub.injectionDetected
-    ? 'held'
-    : sub.status === 'tranche1_paid' || sub.status === 'completed'
-      ? 'approved'
-      : 'rejected';
+  const decision: VerdictDecision =
+    sub.status === 'blocked_injection' || sub.injectionDetected
+      ? 'held'
+      : sub.status === 'tranche1_paid' || sub.status === 'completed' || sub.status === 'rechecking'
+        ? 'approved'
+        : 'rejected';
 
-  const confidenceScore = sub.injectionDetected ? 12 : decision === 'approved' ? 96 : 38;
+  const confidenceScore =
+    sub.status === 'blocked_injection' || sub.injectionDetected
+      ? Math.max(5, 100 - (sub.threatScore || 90))
+      : decision === 'approved'
+        ? 97
+        : 38;
+
   const summary =
     sub.stage2Summary ||
     (decision === 'approved'
-      ? 'Deliverable verified live on Firecrawl & Gemini AI Referee.'
+      ? '5-layer security guard & quarantined rubric checks passed.'
       : 'Deliverable failed verification checks.');
 
   const checks: VerificationCheckItem[] = [
     {
       id: `${sub.id}_live`,
-      name: 'Live Firecrawl Scrape & HTTP Probe',
+      name: 'Live Firecrawl Scrape & Anti-Cloaking',
       category: 'liveness',
-      status: sub.deliverableUrl ? 'passed' : 'failed',
-      detail: `Fetched ${sub.deliverableUrl}`,
+      status: sub.cloakingDetected ? 'failed' : sub.deliverableUrl ? 'passed' : 'failed',
+      detail: sub.cloakingDetected
+        ? 'Cloaking detected: browser vs crawler responses diverged'
+        : `Fetched ${sub.deliverableUrl} (${sub.initialWordCount ?? '—'} words)`,
     },
     {
       id: `${sub.id}_guard`,
-      name: 'Anti-Prompt-Injection Guard (Stage 1)',
+      name: '5-Layer Anti-Prompt-Injection Defense',
       category: 'security',
       status: sub.injectionDetected ? 'failed' : 'passed',
       detail: sub.injectionDetected
-        ? sub.injectionEvidence || 'Adversarial hidden directive blocked'
-        : '0 adversarial DOM/Markdown directives found',
+        ? `${sub.threatCategory || 'INJECTION'} (Score ${sub.threatScore ?? 90}/100): ${sub.injectionEvidence || 'Blocked'}`
+        : 'All 5 deterministic pre-LLM defense layers passed',
     },
     {
       id: `${sub.id}_keywords`,
@@ -173,12 +222,12 @@ export function mapSubmissionToVerdict(sub: SubmissionRecord, bountyTitle: strin
       category: 'content',
       status: sub.stage1Passed ? 'passed' : 'failed',
       detail: sub.stage1Passed
-        ? 'All required keywords verified in live content'
+        ? 'All required keywords verified in visible text'
         : 'Missing one or more required keywords',
     },
     {
       id: `${sub.id}_llm`,
-      name: 'Gemini AI Referee Evaluation (Stage 2)',
+      name: 'Quarantined Fact-Checker + Policy Engine',
       category: 'authenticity',
       status: decision === 'approved' ? 'passed' : sub.injectionDetected ? 'warning' : 'failed',
       detail: summary,
@@ -203,12 +252,18 @@ export function mapSubmissionToVerdict(sub: SubmissionRecord, bountyTitle: strin
       patternMatched: sub.injectionEvidence ?? undefined,
       snippet: sub.injectionEvidence ?? undefined,
       actionTaken: sub.injectionDetected
-        ? 'Fail-closed triggered: payout frozen on Solana Devnet.'
-        : 'Clean payload — proceeded to verification.',
+        ? `Fail-closed enforced (${sub.threatCategory || 'SECURITY_BLOCK'}): 0 SOL released.`
+        : 'Clean payload — proceeded to quarantined policy engine.',
     },
+    threatCategory: sub.threatCategory,
+    threatScore: sub.threatScore,
+    defenseLayers: sub.defenseLayers,
+    criteriaResults: sub.criteriaResults,
+    cloakingDetected: sub.cloakingDetected,
+    auditHash: sub.auditHash,
     evidenceQuotes: sub.evidenceQuotes,
     createdAt: sub.createdAt,
-    modelVersion: 'Gemini + Firecrawl + ElevenLabs',
+    modelVersion: '5-Layer Guard + Gemini + Policy Engine',
   };
 }
 
@@ -245,8 +300,8 @@ export function mapBackendBountyToEscrow(raw: BackendBounty, index = 0): Escrow 
   const milestones: Milestone[] = [
     {
       id: `${raw.id}_ms1`,
-      title: 'Live Deliverable Verification (Tranche 1 · 50%)',
-      description: 'Firecrawl scrape + Stage 1 Guard + Gemini AI evaluation',
+      title: '5-Layer Guard + Quarantined Rubric (Tranche 1 · 50%)',
+      description: 'Firecrawl scrape + Anti-Cloaking + Policy Engine + SPL Memo',
       amount: half,
       percentage: 50,
       status:
@@ -259,8 +314,8 @@ export function mapBackendBountyToEscrow(raw: BackendBounty, index = 0): Escrow 
     },
     {
       id: `${raw.id}_ms2`,
-      title: 'Persistence Re-Check (Tranche 2 · 50%)',
-      description: 'Fresh live scrape confirming deliverable stays online',
+      title: 'Fingerprint & Persistence Re-Check (Tranche 2 · 50%)',
+      description: 'Fresh live scrape + SHA-256 similarity check + Atomic Double-Spend Lock',
       amount: half,
       percentage: 50,
       status:
@@ -283,6 +338,8 @@ export function mapBackendBountyToEscrow(raw: BackendBounty, index = 0): Escrow 
           ? [65, 58, 45, 32, 20, 12]
           : [50, 50, 50, 50, 50, 50];
 
+  const windowSec = Number(raw.persistence_window_seconds) || 15;
+
   return {
     id: raw.id,
     code: `SOL-${raw.id.slice(0, 4).toUpperCase()}`,
@@ -299,10 +356,13 @@ export function mapBackendBountyToEscrow(raw: BackendBounty, index = 0): Escrow 
     releaseSplitSecond: 50,
     releasedAmount,
     lockedAmount,
-    persistencePeriodHours: 0.004,
+    persistencePeriodHours: Number((windowSec / 3600).toFixed(4)),
+    persistenceWindowSeconds: windowSec,
     verificationMethod: 'url',
     verificationTarget: latest?.deliverableUrl || '',
     requiredKeywords: Array.isArray(raw.required_keywords) ? raw.required_keywords : [],
+    acceptanceCriteria: Array.isArray(raw.acceptance_criteria) ? raw.acceptance_criteria : [],
+    fundingTx: raw.funding_tx ?? null,
     milestones,
     submissions,
     deliverable,
@@ -330,8 +390,11 @@ export function mapCreateEscrowToBackend(input: CreateEscrowInput) {
     title: input.title,
     description: input.description,
     required_keywords: input.requiredKeywords,
+    acceptance_criteria: input.acceptanceCriteria ?? [],
     reward_sol: input.rewardSol,
     client_wallet: input.clientWallet,
+    funding_tx: input.fundingTx || undefined,
+    persistence_window_seconds: input.persistenceWindowSeconds || 15,
   };
 }
 
@@ -339,7 +402,11 @@ export function derivePersistenceChecks(escrows: Escrow[]): PersistenceCheck[] {
   const checks: PersistenceCheck[] = [];
   for (const escrow of escrows) {
     for (const sub of escrow.submissions) {
-      if (sub.status === 'tranche1_paid' || sub.status === 'completed') {
+      if (
+        sub.status === 'tranche1_paid' ||
+        sub.status === 'completed' ||
+        sub.status === 'rechecking'
+      ) {
         const isPassed = sub.status === 'completed';
         checks.push({
           id: sub.id,
@@ -349,14 +416,20 @@ export function derivePersistenceChecks(escrows: Escrow[]): PersistenceCheck[] {
           freelancerWallet: sub.workerWallet,
           lockedTranche2Amount: isPassed ? 0 : Number((escrow.amount / 2).toFixed(4)),
           currency: 'SOL',
-          uptimePercent: 100,
+          uptimePercent: sub.contentSimilarity ?? 100,
           checksCompleted: isPassed ? 2 : 1,
           checksTotal: 2,
-          intervalLabel: isPassed ? 'Completed (Devnet)' : '15s Demo Re-Check Window',
+          intervalLabel: isPassed ? 'Completed (Devnet)' : `${escrow.persistenceWindowSeconds}s SLA Window`,
           nextCheckAt: sub.recheckAvailableAt || sub.createdAt,
           endsAt: sub.recheckAvailableAt || sub.createdAt,
           status: isPassed ? 'passed' : 'monitoring',
+          tranche1Tx: sub.tranche1Tx,
           tranche2Tx: sub.tranche2Tx,
+          initialContentHash: sub.initialContentHash,
+          recheckContentHash: sub.recheckContentHash,
+          contentSimilarity: sub.contentSimilarity,
+          cloakingDetected: sub.cloakingDetected,
+          auditHash: sub.auditHash,
           history: [
             {
               timestamp: 'Initial',
@@ -369,10 +442,13 @@ export function derivePersistenceChecks(escrows: Escrow[]): PersistenceCheck[] {
               ? [
                   {
                     timestamp: 'Re-Check',
-                    uptimePercent: 100,
+                    uptimePercent: sub.contentSimilarity ?? 100,
                     responseMs: 125,
                     status: 'up' as const,
-                    contentHashMatch: true,
+                    contentHashMatch:
+                      !sub.recheckContentHash ||
+                      sub.recheckContentHash === sub.initialContentHash ||
+                      (sub.contentSimilarity ?? 100) >= 70,
                   },
                 ]
               : []),
@@ -389,21 +465,29 @@ export function deriveDisputes(escrows: Escrow[]): Dispute[] {
   for (const escrow of escrows) {
     for (const sub of escrow.submissions) {
       if (sub.injectionDetected || sub.status === 'rejected' || sub.status === 'blocked_injection') {
+        const isInjection = sub.status === 'blocked_injection' || sub.injectionDetected;
         disputes.push({
           id: `dsp_${sub.id}`,
+          submissionId: sub.id,
           escrowId: escrow.id,
           escrowTitle: escrow.title,
           amountAtStake: escrow.amount,
           currency: 'SOL',
           openedBy: 'freelancer',
-          reason: sub.injectionDetected
-            ? 'Payout frozen by Stage 1 anti-prompt-injection guard.'
-            : 'Submission rejected on deterministic or AI referee criteria.',
+          reason: isInjection
+            ? `Payout frozen (${sub.threatCategory || 'INJECTION'} · Threat Score ${sub.threatScore ?? 90}/100).`
+            : 'Submission rejected on acceptance criteria or keywords.',
           refereeReasoning:
             sub.stage2Summary ||
             sub.injectionEvidence ||
             'Fail-closed policy kept 100% of Solana funds locked.',
-          status: sub.injectionDetected ? 'under_review' : 'open',
+          status: isInjection ? 'under_review' : sub.appealStatus === 'resolved' ? 'resolved_freelancer' : 'open',
+          canAppeal: !isInjection && sub.status === 'rejected',
+          injectionBlocked: isInjection,
+          appealReason: sub.appealReason,
+          appealStatus: sub.appealStatus,
+          criteriaResults: sub.criteriaResults,
+          defenseLayers: sub.defenseLayers,
           humanEscalationRequested: false,
           createdAt: sub.createdAt,
           updatedAt: sub.createdAt,
@@ -419,6 +503,17 @@ export function deriveDisputes(escrows: Escrow[]): Dispute[] {
               attachmentUrl: sub.deliverableUrl,
               timestamp: sub.createdAt,
             },
+            ...(sub.appealReason
+              ? [
+                  {
+                    id: `msg_appeal_${sub.id}`,
+                    senderName: truncateAddress(sub.workerWallet),
+                    senderRole: 'freelancer' as const,
+                    message: `Appeal submitted: ${sub.appealReason}`,
+                    timestamp: sub.createdAt,
+                  },
+                ]
+              : []),
           ],
         });
       }
@@ -434,7 +529,7 @@ export function deriveNotifications(escrows: Escrow[]): NotificationItem[] {
       items.push({
         id: `not_${sub.id}`,
         title: sub.injectionDetected
-          ? `Prompt Injection Blocked on ${escrow.code}`
+          ? `Blocked ${sub.threatCategory || 'Prompt Injection'} on ${escrow.code}`
           : sub.status === 'completed'
             ? `Escrow Settled (${escrow.amount} SOL)`
             : sub.status === 'tranche1_paid'

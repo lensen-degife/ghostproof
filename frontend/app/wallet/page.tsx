@@ -1,19 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  ExternalLink,
-  History,
-  Send,
-  ShieldCheck,
-  Wallet as WalletIcon,
-} from 'lucide-react';
+import { ExternalLink, History, Send, ShieldCheck, Wallet as WalletIcon } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { AccentBar } from '@/components/ui/AccentBar';
+import { BorderlessSavingsCard } from '@/components/ui/BorderlessSavingsCard';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { GlassCard } from '@/components/ui/GlassCard';
-import { useStats } from '@/hooks/useEscrows';
+import { VerifyProofButton } from '@/components/ui/VerifyProofButton';
+import { useEscrowVaultInfo, useStats } from '@/hooks/useEscrows';
 import { useSolanaWallet } from '@/hooks/useSolanaWallet';
 import { useSolanaBalance, useTransactions } from '@/hooks/useTransactions';
 import { formatDateTime, formatSol, truncateAddress } from '@/lib/utils';
@@ -29,6 +25,7 @@ export default function WalletPage() {
     openTxHistoryModal,
   } = useSolanaWallet();
   const { data: solBalance } = useSolanaBalance(address);
+  const { data: vaultInfo } = useEscrowVaultInfo();
   const { data: stats } = useStats();
   const { data: transactions, isLoading, error, refetch } = useTransactions();
 
@@ -66,13 +63,14 @@ export default function WalletPage() {
       ),
     },
     {
-      key: 'status',
-      header: 'Status',
-      render: (row) => (
-        <span className="inline-flex rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-400 capitalize">
-          {row.status}
-        </span>
-      ),
+      key: 'proof',
+      header: 'On-Chain Proof',
+      render: (row) =>
+        row.submissionId ? (
+          <VerifyProofButton submissionId={row.submissionId} compact />
+        ) : (
+          <span className="text-xs text-[var(--text-muted)]">—</span>
+        ),
     },
     {
       key: 'explorer',
@@ -100,9 +98,15 @@ export default function WalletPage() {
   return (
     <AppShell
       title="Solana Devnet Wallet & Payouts"
-      subtitle="Inspect your Pollar Solana wallet balance, on-chain Memo payouts, and Solana Explorer transaction history."
+      subtitle="Live Pollar Solana wallet, escrow vault reserve, borderless USD/ETB conversion, and cryptographic SPL Memo receipts."
     >
-      {/* Top Stats */}
+      <div className="mb-6">
+        <BorderlessSavingsCard
+          solAmount={stats?.totalSolReleased || vaultInfo?.solBalance || 0.1}
+          label="Borderless Payout Savings (Live SOL / USD / ETB)"
+        />
+      </div>
+
       <section className="gp-panel p-6 mb-6 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div>
@@ -112,9 +116,9 @@ export default function WalletPage() {
             </p>
           </div>
           <div>
-            <p className="text-xs text-[var(--text-secondary)]">Locked in Solana Escrows</p>
+            <p className="text-xs text-[var(--text-secondary)]">Escrow Vault Balance</p>
             <p className="text-3xl font-bold tabular-nums text-amber-400 mt-1">
-              {formatSol(stats?.totalSolLocked ?? 0)}
+              {formatSol(vaultInfo?.solBalance ?? 0)}
             </p>
           </div>
           <div>
@@ -128,23 +132,26 @@ export default function WalletPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
           <div className="space-y-2">
             <AccentBar color="#4F7CFF" />
-            <p className="text-xs text-[var(--text-secondary)]">Primary Network</p>
-            <p className="text-sm font-bold">Solana Devnet (RPC Live)</p>
+            <p className="text-xs text-[var(--text-secondary)]">Escrow Vault Public Key</p>
+            <p className="text-xs font-mono font-bold">
+              {vaultInfo?.vaultAddress ? truncateAddress(vaultInfo.vaultAddress, 8, 6) : 'Loading...'}
+            </p>
           </div>
           <div className="space-y-2">
             <AccentBar color="#22C55E" />
             <p className="text-xs text-[var(--text-secondary)]">On-Chain Attestation</p>
-            <p className="text-sm font-bold">SPL MemoSq4...fcHr</p>
+            <p className="text-sm font-bold">SPL Memo v2 (SHA-256)</p>
           </div>
           <div className="space-y-2">
             <AccentBar color="#06B6D4" />
-            <p className="text-xs text-[var(--text-secondary)]">Wallet Stack</p>
-            <p className="text-sm font-bold">Pollar (@pollar/react)</p>
+            <p className="text-xs text-[var(--text-secondary)]">Live Rate</p>
+            <p className="text-sm font-bold">
+              1 SOL ≈ ${vaultInfo?.solUsd ?? 180} / {((vaultInfo?.solUsd ?? 180) * (vaultInfo?.etbPerUsd ?? 125)).toLocaleString()} ETB
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Pollar Wallet Controls + Glass Cards */}
       <section className="gp-panel p-5 mb-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold">Pollar Solana Actions & Vault Cards</h2>
@@ -195,13 +202,13 @@ export default function WalletPage() {
           />
           <GlassCard
             badgeLabel="Escrow Reserve"
-            title="Locked Bounty Pool"
-            subtitle={`${stats?.totalEscrows ?? 0} Total Bounties`}
-            footerRight={formatSol(stats?.totalSolLocked ?? 0)}
+            title="Server Escrow Vault"
+            subtitle={vaultInfo?.vaultAddress ? truncateAddress(vaultInfo.vaultAddress) : '—'}
+            footerRight={formatSol(vaultInfo?.solBalance ?? 0)}
             theme="amber"
           />
           <GlassCard
-            badgeLabel="Memo Attested"
+            badgeLabel="Memo v2 Attested"
             title="Verified Releases"
             subtitle={`${transactions?.length ?? 0} Devnet Txs`}
             footerRight={formatSol(stats?.totalSolReleased ?? 0)}
@@ -210,7 +217,6 @@ export default function WalletPage() {
         </div>
       </section>
 
-      {/* Live Transaction History from Supabase */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold">On-Chain Solana Payout History</h2>
@@ -226,7 +232,7 @@ export default function WalletPage() {
           error={error ? (error as Error).message : null}
           onRetry={() => refetch()}
           emptyTitle="No Solana Devnet payouts yet"
-          emptyDescription="Verify a live deliverable URL to trigger Tranche 1 (50% SOL) and record an on-chain Memo transaction."
+          emptyDescription="Verify a live deliverable URL to trigger Tranche 1 (50% SOL) and record an on-chain Memo v2 transaction."
         />
       </section>
     </AppShell>

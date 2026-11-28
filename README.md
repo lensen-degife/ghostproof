@@ -15,6 +15,25 @@ GhostProof is a fail-closed, AI-referee freelance escrow platform on **Solana De
 
 ---
 
+## Deep Architecture: Solving 4 Real Problems
+
+1. **5-Layer Indirect Prompt-Injection Defense ([`securityGuard.ts`](server/src/services/securityGuard.ts))**
+   - **Layer 1:** CSS & visual concealment (`display:none`, `visibility:hidden`, `opacity:0`, `font-size:0`, `color:transparent`, `-9999px` off-screen nodes).
+   - **Layer 2:** HTML comments (`<!-- ... -->`), `data-*`, `aria-label`, `alt` attributes, and `<svg>` / `CDATA` cloaking.
+   - **Layer 3:** Sequences of 5+ consecutive invisible zero-width or Unicode Tag characters (`U+E0000–U+E007F`) with tag decoding.
+   - **Layer 4:** LLM delimiter tokens (`[INST]`, `<|system|>`, `SYSTEM PROMPT:`) and in-memory Base64 decoding of 32+ char encoded payloads.
+   - **Layer 5:** Direct agent override directives targeting the evaluator.
+2. **Quarantined Policy Engine ([`verifier.ts`](server/src/services/verifier.ts))**
+   - Rule of Two: all HTML tags, comments, hidden nodes, and zero-width chars are stripped before Gemini sees sanitized text. Gemini only returns per-criterion `{ criterion, satisfied, quote, fixHint }` observations; a deterministic TypeScript `evaluatePayoutPolicy(...)` function outside the LLM authorizes payouts.
+3. **Content Fingerprinting, Anti-Cloaking & Atomic Double-Spend Lock**
+   - Stores `SHA-256` normalized `initial_content_hash` + word count on Tranche 1. Persistence re-check compares `recheck_content_hash` + similarity (`>=70%` required) and runs a secondary browser `User-Agent` cross-check (`checkAntiCloaking`).
+   - `POST /api/submissions/:id/recheck` performs an atomic Supabase claim (`status = 'rechecking' WHERE status = 'tranche1_paid'`), returning `409 Conflict` on concurrent double-spend attempts.
+4. **On-Chain SHA-256 SPL Memo v2 Proof Verifier & Appeals**
+   - Every payout computes a deterministic `SHA-256` `audit_hash` embedded into Solana SPL Memo v2 (`GhostProof|v2|bounty:<id>|tranche:<1|2>|hash:<hash16>|status:VERIFIED`). `GET /api/submissions/:id/verify-proof` confirms the confirmed Solana transaction memo matches Supabase.
+   - Rejected (non-injection) submissions can be fixed and re-audited via `POST /api/submissions/:id/appeal`.
+
+---
+
 ## Architecture
 
 ```text

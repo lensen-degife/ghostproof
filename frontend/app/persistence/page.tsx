@@ -11,12 +11,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Clock, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Clock, ExternalLink, Fingerprint, RefreshCw, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
 import { StatCard } from '@/components/ui/StatCard';
 import { CardSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/EmptyState';
+import { VerifyProofButton } from '@/components/ui/VerifyProofButton';
 import { usePersistence, useTriggerRecheck } from '@/hooks/usePersistence';
 import { formatSol, getErrorMessage, solanaExplorerTxUrl, truncateAddress } from '@/lib/utils';
 
@@ -50,7 +51,7 @@ export default function PersistencePage() {
     try {
       const updated = await recheck.mutateAsync(submissionId);
       toast.success(
-        `${title}: Persistence confirmed! Tranche 2 unlocked on Solana Devnet (${truncateAddress(
+        `${title}: Persistence confirmed (${updated.contentSimilarity ?? 100}% match)! Tranche 2 unlocked on Solana Devnet (${truncateAddress(
           updated.tranche2Tx || ''
         )}).`
       );
@@ -62,27 +63,27 @@ export default function PersistencePage() {
   return (
     <AppShell
       title="Persistence Monitor"
-      subtitle="Two-step anti-ghosting monitor: run a fresh Firecrawl scrape to unlock the locked 50% Tranche 2 SOL payout."
+      subtitle="Content fingerprinting, anti-cloaking verification, and atomic double-spend locked Tranche 2 payouts."
     >
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <StatCard
           label="Awaiting Tranche 2 Re-Check"
           value={`${monitoringCount}`}
-          subLabel="Demo SLA Window"
-          subValue="15s live countdown"
+          subLabel="Double-Spend Lock"
+          subValue="Atomic CAS Protected"
           accentColor="#4F7CFF"
         />
         <StatCard
           label="Tranche 2 SOL Protected"
           value={formatSol(totalLockedTranche2)}
-          subLabel="Escrow Vault"
-          subValue="Solana Devnet"
+          subLabel="Fingerprint Rule"
+          subValue=">= 70% Similarity Req."
           accentColor="#F59E0B"
         />
         <StatCard
           label="Persistence Completed"
           value={`${passedCount}`}
-          subLabel="Memo Attested"
+          subLabel="SPL Memo v2"
           subValue="100% Released"
           accentColor="#22C55E"
         />
@@ -98,7 +99,7 @@ export default function PersistencePage() {
       ) : !items?.length ? (
         <EmptyState
           title="No submissions awaiting persistence re-check"
-          description="Submit and verify a deliverable first so Tranche 1 (50%) pays out and Tranche 2 enters persistence monitoring."
+          description="Submit and verify a deliverable first so Tranche 1 (50%) pays out and Tranche 2 enters fingerprint persistence monitoring."
           icon={ShieldCheck}
           action={
             <Link
@@ -147,7 +148,29 @@ export default function PersistencePage() {
                   </span>
                 </div>
 
-                <div className="h-36 w-full gp-panel-elevated p-3">
+                {/* Fingerprint & Anti-Cloaking Badges */}
+                <div className="flex flex-wrap gap-2 text-[11px]">
+                  {item.initialContentHash && (
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-[var(--text-secondary)]">
+                      <Fingerprint className="h-3 w-3 text-[#7BA0FF]" />
+                      SHA-256: {item.initialContentHash.slice(0, 12)}…
+                    </span>
+                  )}
+                  <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-300">
+                    Similarity: {item.contentSimilarity ?? 100}%
+                  </span>
+                  <span
+                    className={`rounded-lg border px-2.5 py-1 font-semibold ${
+                      item.cloakingDetected
+                        ? 'border-red-500/30 bg-red-500/10 text-red-300'
+                        : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                    }`}
+                  >
+                    {item.cloakingDetected ? 'Cloaking Flagged' : 'Anti-Cloaking: Clean'}
+                  </span>
+                </div>
+
+                <div className="h-32 w-full gp-panel-elevated p-3">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={item.history}>
                       <defs>
@@ -232,7 +255,9 @@ export default function PersistencePage() {
                     )}
                   </span>
 
-                  {!isPassed && (
+                  {isPassed ? (
+                    <VerifyProofButton submissionId={item.id} compact />
+                  ) : (
                     <button
                       type="button"
                       onClick={() => handleRecheck(item.id, item.escrowTitle)}

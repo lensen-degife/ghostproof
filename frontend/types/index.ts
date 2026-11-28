@@ -17,6 +17,36 @@ export type VerificationMethod = 'url' | 'repo' | 'file' | 'api';
 
 export type VerdictDecision = 'approved' | 'rejected' | 'held';
 
+export interface DefenseLayerResult {
+  layer: string;
+  status: 'pass' | 'blocked';
+  detail: string;
+}
+
+export interface CriterionResult {
+  criterion: string;
+  satisfied: boolean;
+  quote: string;
+  fixHint: string;
+}
+
+export interface EscrowVaultInfo {
+  vaultAddress: string;
+  solBalance: number;
+  solUsd: number;
+  etbPerUsd: number;
+  network: string;
+}
+
+export interface ProofVerificationResult {
+  verifiedOnChain: boolean;
+  expectedHash: string;
+  expectedShortHash?: string;
+  onChainMemo: string | null;
+  slot: number | null;
+  explorerUrl: string;
+}
+
 export interface Milestone {
   id: string;
   title: string;
@@ -73,6 +103,12 @@ export interface Verdict {
   audioUrl?: string | null;
   checks: VerificationCheckItem[];
   injectionFlag: InjectionFlag;
+  threatCategory?: string | null;
+  threatScore?: number;
+  defenseLayers: DefenseLayerResult[];
+  criteriaResults: CriterionResult[];
+  cloakingDetected?: boolean;
+  auditHash?: string | null;
   evidenceQuotes: string[];
   createdAt: string;
   modelVersion: string;
@@ -87,7 +123,7 @@ export interface PersistenceSample {
 }
 
 export interface PersistenceCheck {
-  id: string; // submission ID in Supabase for POST /api/submissions/:id/recheck
+  id: string;
   escrowId: string;
   escrowTitle: string;
   deliverableUrl: string;
@@ -101,7 +137,13 @@ export interface PersistenceCheck {
   nextCheckAt: string;
   endsAt: string;
   status: 'monitoring' | 'passed' | 'degraded' | 'failed_locked';
+  tranche1Tx?: string | null;
   tranche2Tx?: string | null;
+  initialContentHash?: string | null;
+  recheckContentHash?: string | null;
+  contentSimilarity?: number | null;
+  cloakingDetected?: boolean;
+  auditHash?: string | null;
   history: PersistenceSample[];
 }
 
@@ -113,6 +155,18 @@ export interface SubmissionRecord {
   status: string;
   injectionDetected: boolean;
   injectionEvidence?: string | null;
+  threatCategory?: string | null;
+  threatScore?: number;
+  defenseLayers: DefenseLayerResult[];
+  criteriaResults: CriterionResult[];
+  initialContentHash?: string | null;
+  initialWordCount?: number | null;
+  recheckContentHash?: string | null;
+  contentSimilarity?: number | null;
+  cloakingDetected?: boolean;
+  auditHash?: string | null;
+  appealReason?: string | null;
+  appealStatus?: string | null;
   stage1Passed: boolean;
   stage2Summary?: string | null;
   evidenceQuotes: string[];
@@ -140,9 +194,12 @@ export interface Escrow {
   releasedAmount: number;
   lockedAmount: number;
   persistencePeriodHours: number;
+  persistenceWindowSeconds: number;
   verificationMethod: VerificationMethod;
   verificationTarget: string;
   requiredKeywords: string[];
+  acceptanceCriteria: string[];
+  fundingTx?: string | null;
   milestones: Milestone[];
   submissions: SubmissionRecord[];
   deliverable?: Deliverable | null;
@@ -159,6 +216,7 @@ export interface Escrow {
 
 export interface Transaction {
   id: string;
+  submissionId?: string;
   hash: string;
   escrowId?: string;
   escrowTitle?: string;
@@ -184,6 +242,7 @@ export interface DisputeMessage {
 
 export interface Dispute {
   id: string;
+  submissionId: string;
   escrowId: string;
   escrowTitle: string;
   amountAtStake: number;
@@ -192,6 +251,12 @@ export interface Dispute {
   reason: string;
   refereeReasoning: string;
   status: 'open' | 'under_review' | 'escalated_human' | 'resolved_client' | 'resolved_freelancer';
+  canAppeal: boolean;
+  injectionBlocked: boolean;
+  appealReason?: string | null;
+  appealStatus?: string | null;
+  criteriaResults: CriterionResult[];
+  defenseLayers: DefenseLayerResult[];
   humanEscalationRequested: boolean;
   createdAt: string;
   updatedAt: string;
@@ -249,22 +314,15 @@ export interface User {
   };
 }
 
-export interface WalletBalance {
-  currency: CurrencyCode;
-  name: string;
-  balance: number;
-  lockedInEscrow: number;
-  available: number;
-  accentColor: string;
-  sparkline: number[];
-}
-
 export interface CreateEscrowInput {
   title: string;
   description: string;
   clientWallet: string;
   rewardSol: number;
   requiredKeywords: string[];
+  acceptanceCriteria?: string[];
+  fundingTx?: string;
+  persistenceWindowSeconds?: number;
 }
 
 export interface SubmitDeliverableInput {

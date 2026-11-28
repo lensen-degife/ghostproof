@@ -8,7 +8,16 @@ export const ESCROW_KEYS = {
   all: ['escrows'] as const,
   detail: (id: string) => ['escrows', id] as const,
   stats: ['stats'] as const,
+  vaultInfo: ['escrow-vault-info'] as const,
 };
+
+export function useEscrowVaultInfo() {
+  return useQuery({
+    queryKey: ESCROW_KEYS.vaultInfo,
+    queryFn: () => api.getEscrowVaultInfo(),
+    staleTime: 60_000,
+  });
+}
 
 export function useEscrows() {
   return useQuery({

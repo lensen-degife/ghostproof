@@ -2,19 +2,33 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Bot, ExternalLink, Scale, ShieldAlert, ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  Bot,
+  ExternalLink,
+  Loader2,
+  RotateCcw,
+  Scale,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { DefenseMatrixCard } from '@/components/ui/DefenseMatrixCard';
 import { EmptyState, ErrorState } from '@/components/ui/EmptyState';
+import { RubricMatrixCard } from '@/components/ui/RubricMatrixCard';
 import { CardSkeleton } from '@/components/ui/Skeleton';
-import { useDisputes, useEscalateDispute } from '@/hooks/useDisputes';
+import { useAppealSubmission, useDisputes, useEscalateDispute } from '@/hooks/useDisputes';
 import { formatDateTime, getErrorMessage } from '@/lib/utils';
 
 export default function DisputesPage() {
   const { data: disputes, isLoading, error, refetch } = useDisputes();
   const escalate = useEscalateDispute();
+  const appeal = useAppealSubmission();
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [appealDrafts, setAppealDrafts] = useState<Record<string, string>>({});
 
   const handleConfirmEscalate = async () => {
     if (!selectedId) return;
@@ -27,10 +41,29 @@ export default function DisputesPage() {
     }
   };
 
+  const handleAppeal = async (submissionId: string) => {
+    const reason = (appealDrafts[submissionId] || '').trim();
+    if (!reason) {
+      toast.error('Describe the fix you deployed before requesting re-audit.');
+      return;
+    }
+    try {
+      const updated = await appeal.mutateAsync({ submissionId, appealReason: reason });
+      setAppealDrafts((prev) => ({ ...prev, [submissionId]: '' }));
+      if (updated.status === 'tranche1_paid') {
+        toast.success('Appeal passed! Tranche 1 (50% SOL) released on Solana Devnet.');
+      } else {
+        toast.warning('Re-audit completed, but criteria still did not pass.');
+      }
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Appeal re-audit failed'));
+    }
+  };
+
   return (
     <AppShell
-      title="Disputes & Blocked Submissions"
-      subtitle="Live submissions blocked by the anti-prompt-injection guard or rejected by the AI referee."
+      title="Disputes, Appeals & Security Blocks"
+      subtitle="Submit an appeal re-audit after fixing a rejected site, or inspect permanently frozen prompt-injection blocks."
     >
       {isLoading ? (
         <div className="grid gap-4">
@@ -81,6 +114,12 @@ export default function DisputesPage() {
                 <p className="text-sm text-[var(--text-primary)]">{d.refereeReasoning}</p>
               </div>
 
+              {d.defenseLayers.length > 0 && (
+                <DefenseMatrixCard layers={d.defenseLayers} threatScore={d.injectionBlocked ? 92 : 0} />
+              )}
+
+              {d.criteriaResults.length > 0 && <RubricMatrixCard criteria={d.criteriaResults} />}
+
               <div className="space-y-3">
                 {d.thread.map((msg) => (
                   <div key={msg.id} className="gp-panel-elevated p-4 space-y-1.5">
@@ -105,6 +144,43 @@ export default function DisputesPage() {
                   </div>
                 ))}
               </div>
+
+              {/* Appeal / Re-Audit Flow for rejected (non-injection) submissions */}
+              {d.canAppeal ? (
+                <div className="gp-panel-elevated p-4 space-y-3 border border-[#4F7CFF]/25">
+                  <p className="text-xs font-bold text-[#7BA0FF]">
+                    Appeal & Re-Audit Live URL (After Fixing Missing Criteria)
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <input
+                      type="text"
+                      value={appealDrafts[d.submissionId] || ''}
+                      onChange={(e) =>
+                        setAppealDrafts((prev) => ({ ...prev, [d.submissionId]: e.target.value }))
+                      }
+                      placeholder="Explain what you fixed on the live deployment..."
+                      className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#4F7CFF]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleAppeal(d.submissionId)}
+                      disabled={appeal.isPending}
+                      className="gp-btn-primary inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shrink-0"
+                    >
+                      {appeal.isPending ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <RotateCcw className="h-3.5 w-3.5" />
+                      )}
+                      {appeal.isPending ? 'Re-Auditing...' : 'Submit Appeal & Re-Verify'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200">
+                  Prompt-injection attempts cannot be self-appealed. Funds remain permanently locked unless escalated for manual review.
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)]">
                 <Link
@@ -141,7 +217,7 @@ export default function DisputesPage() {
         loading={escalate.isPending}
         tone="danger"
         title="Flag Submission for Human Review"
-        description="Solana Devnet funds stay locked while an arbitrator reviews the Firecrawl snapshot and Stage 1 guard output."
+        description="Solana Devnet funds stay locked while an arbitrator reviews the Firecrawl snapshot and 5-layer guard output."
         confirmLabel="Confirm Flag"
       />
     </AppShell>

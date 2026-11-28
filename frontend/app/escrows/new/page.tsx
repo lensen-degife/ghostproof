@@ -2,25 +2,34 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, ShieldCheck } from 'lucide-react';
+import { Lock, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
 import { AccentBar } from '@/components/ui/AccentBar';
+import { BorderlessSavingsCard } from '@/components/ui/BorderlessSavingsCard';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
-import { useCreateEscrow } from '@/hooks/useEscrows';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { useCreateEscrow, useEscrowVaultInfo } from '@/hooks/useEscrows';
 import { useSolanaWallet } from '@/hooks/useSolanaWallet';
-import { getErrorMessage } from '@/lib/utils';
+import { getErrorMessage, truncateAddress } from '@/lib/utils';
 
 export default function CreateEscrowPage() {
   const router = useRouter();
   const createEscrow = useCreateEscrow();
   const { address } = useSolanaWallet();
+  const { data: vaultInfo } = useEscrowVaultInfo();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [clientWallet, setClientWallet] = useState('DemoClientEscrowVault11111111111111111111111');
   const [amount, setAmount] = useState('0.1');
   const [keywordsRaw, setKeywordsRaw] = useState('pricing, docs');
+  const [criteria, setCriteria] = useState<string[]>([
+    'Displays transparent pricing tiers (Starter, Pro, Enterprise)',
+    'Includes working documentation and SDK install instructions',
+  ]);
+  const [fundingTx, setFundingTx] = useState('');
+  const [persistenceSec, setPersistenceSec] = useState(15);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
@@ -49,13 +58,16 @@ export default function CreateEscrowPage() {
         title: title.trim(),
         description:
           description.trim() ||
-          'Deliver a live public URL meeting all acceptance requirements and required keywords.',
+          'Deliver a live public URL meeting all acceptance criteria and required keywords.',
         clientWallet: clientWallet.trim(),
         rewardSol: numericAmount,
         requiredKeywords: keywordsRaw
           .split(',')
           .map((k) => k.trim())
           .filter(Boolean),
+        acceptanceCriteria: criteria.map((c) => c.trim()).filter(Boolean),
+        fundingTx: fundingTx.trim() || undefined,
+        persistenceWindowSeconds: persistenceSec,
       });
       setConfirmOpen(false);
       toast.success(`Created ${created.code} (${numericAmount} SOL) in Supabase!`);
@@ -68,7 +80,7 @@ export default function CreateEscrowPage() {
   return (
     <AppShell
       title="Create Solana Escrow"
-      subtitle="Publish a live bounty to Supabase with deterministic keyword rules and a 50/50 Solana Devnet payout split."
+      subtitle="Define testable rubric criteria, persistence window, and optional on-chain funding proof."
     >
       <form onSubmit={handleOpenConfirm} className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <div className="xl:col-span-8 space-y-5">
@@ -105,22 +117,69 @@ export default function CreateEscrowPage() {
 
               <div>
                 <label className="text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
-                  Acceptance Criteria for Gemini AI Referee
+                  Scope Summary
                 </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe exact deliverables, pricing tiers, docs links, or install guides..."
+                  placeholder="High-level deliverable summary..."
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#4F7CFF]"
                 />
               </div>
             </div>
           </div>
 
+          {/* Testable Acceptance Criteria Checklist */}
           <div className="gp-panel p-6 space-y-4">
-            <h2 className="text-base font-bold">2. Solana Devnet Reward & Verification Rules</h2>
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold">2. Auditable Acceptance Criteria Rubric</h2>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  The quarantined Gemini fact-checker must quote evidence for every criterion below before Policy Engine authorizes SOL payout.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCriteria((prev) => [...prev, ''])}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#7BA0FF] hover:underline shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Criterion
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {criteria.map((c, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={c}
+                    onChange={(e) => {
+                      const next = [...criteria];
+                      next[idx] = e.target.value;
+                      setCriteria(next);
+                    }}
+                    placeholder={`Criterion #${idx + 1}`}
+                    className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#4F7CFF]"
+                  />
+                  {criteria.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setCriteria((prev) => prev.filter((_, i) => i !== idx))}
+                      aria-label="Remove criterion"
+                      className="rounded-lg p-2 text-[var(--text-muted)] hover:text-red-400"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="gp-panel p-6 space-y-4">
+            <h2 className="text-base font-bold">3. Reward, Keywords, Persistence & Optional Funding Proof</h2>
+            <div className="grid sm:grid-cols-3 gap-4">
               <div>
                 <label className="text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
                   Reward Amount (SOL) *
@@ -138,22 +197,58 @@ export default function CreateEscrowPage() {
 
               <div>
                 <label className="text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
-                  Required Keywords (comma-separated)
+                  Required Keywords
                 </label>
                 <input
                   type="text"
                   value={keywordsRaw}
                   onChange={(e) => setKeywordsRaw(e.target.value)}
-                  placeholder="pricing, docs, install"
+                  placeholder="pricing, docs"
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#4F7CFF]"
                 />
               </div>
+
+              <div>
+                <label className="text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
+                  Persistence Window
+                </label>
+                <select
+                  value={persistenceSec}
+                  onChange={(e) => setPersistenceSec(Number(e.target.value))}
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#4F7CFF]"
+                >
+                  <option value={15}>15 seconds (Live Demo)</option>
+                  <option value={3600}>1 hour</option>
+                  <option value={86400}>24 hours</option>
+                  <option value={259200}>72 hours</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="gp-panel-elevated p-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold">Optional Client Funding Tx Signature (Solana Devnet)</span>
+                {vaultInfo?.vaultAddress && (
+                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text-muted)]">
+                    Vault: {truncateAddress(vaultInfo.vaultAddress)}
+                    <CopyButton value={vaultInfo.vaultAddress} label="Escrow vault copied" />
+                  </span>
+                )}
+              </div>
+              <input
+                type="text"
+                value={fundingTx}
+                onChange={(e) => setFundingTx(e.target.value)}
+                placeholder="Optional: paste Solana Devnet transfer signature to verify on-chain funding"
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2 text-xs font-mono focus:outline-none focus:border-[#4F7CFF]"
+              />
             </div>
           </div>
         </div>
 
-        {/* Live Summary Panel */}
-        <div className="xl:col-span-4">
+        <div className="xl:col-span-4 space-y-5">
+          <BorderlessSavingsCard solAmount={numericAmount} label="Payout Value Preview" />
+
           <div className="gp-panel p-6 sticky top-24 space-y-5">
             <AccentBar color="#4F7CFF" />
             <div>
@@ -175,19 +270,15 @@ export default function CreateEscrowPage() {
                 <span className="font-semibold text-emerald-400 tabular-nums">{tranche1} SOL</span>
               </div>
               <div className="flex justify-between text-xs">
-                <span className="text-[var(--text-muted)]">Tranche 2 (50% Persistence)</span>
+                <span className="text-[var(--text-muted)]">Tranche 2 (50% after {persistenceSec}s)</span>
                 <span className="font-semibold text-amber-400 tabular-nums">{tranche2} SOL</span>
-              </div>
-              <div className="pt-2 border-t border-[var(--border-subtle)] flex justify-between text-xs">
-                <span className="text-[var(--text-muted)]">Settlement Rail</span>
-                <span className="font-semibold text-[#7BA0FF]">Solana Devnet + Memo</span>
               </div>
             </div>
 
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3.5 flex items-start gap-2.5 text-xs text-emerald-300">
               <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" />
               <span>
-                Every Tranche 1 and Tranche 2 transfer attaches an immutable GhostProof Memo attestation on Solana Devnet.
+                5-layer anti-injection defense + deterministic Policy Engine + SHA-256 SPL Memo v2 proof on Solana Devnet.
               </span>
             </div>
 
@@ -208,7 +299,7 @@ export default function CreateEscrowPage() {
         onConfirm={handleConfirmLock}
         loading={createEscrow.isPending}
         title="Confirm Solana Escrow Creation"
-        description={`Publish "${title}" with ${numericAmount} SOL reward (50% Tranche 1 on AI Referee pass, 50% Tranche 2 after persistence re-check).`}
+        description={`Publish "${title}" with ${numericAmount} SOL reward, ${criteria.filter(Boolean).length} rubric criteria, and ${persistenceSec}s persistence window.`}
         confirmLabel="Create Escrow Now"
       />
     </AppShell>

@@ -1,28 +1,25 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import {
-  Bot,
-  CheckCircle2,
-  ExternalLink,
-  ShieldAlert,
-  ShieldCheck,
-  XCircle,
-} from 'lucide-react';
+import { Bot, CheckCircle2, ExternalLink, ShieldAlert, XCircle } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { AccentBar } from '@/components/ui/AccentBar';
+import { DefenseMatrixCard } from '@/components/ui/DefenseMatrixCard';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { RubricMatrixCard } from '@/components/ui/RubricMatrixCard';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { VerdictPlayer } from '@/components/ui/VerdictPlayer';
+import { VerifyProofButton } from '@/components/ui/VerifyProofButton';
 import { useEscrows } from '@/hooks/useEscrows';
 import { solanaExplorerTxUrl, truncateAddress } from '@/lib/utils';
 
 const PIPELINE_STEPS = [
-  '1. Live Firecrawl Scrape',
-  '2. Anti-Prompt-Injection Guard',
-  '3. Deterministic Keyword Match',
-  '4. Gemini Verdict + ElevenLabs Voice',
+  '1. Live Firecrawl & Anti-Cloaking',
+  '2. 5-Layer Security Guard',
+  '3. Quarantined Fact-Checker',
+  '4. Policy Engine + ElevenLabs + SPL Memo',
 ];
 
 function RefereeCenterContent() {
@@ -41,11 +38,12 @@ function RefereeCenterContent() {
 
   const selectedEscrow = escrows?.find((e) => e.id === selectedId) || escrows?.[0];
   const verdict = selectedEscrow?.verdict;
+  const latestSub = selectedEscrow?.submissions[0];
 
   return (
     <AppShell
       title="Referee & Verification Center"
-      subtitle="Inspect live Firecrawl scrapes, anti-prompt-injection shields, Gemini reasoning, and ElevenLabs voice verdicts."
+      subtitle="Inspect the 5-layer defense matrix, quarantined rubric breakdown, ElevenLabs voice verdict, and on-chain SPL Memo proof."
     >
       <div className="gp-panel p-5 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex-1 max-w-xl">
@@ -65,19 +63,18 @@ function RefereeCenterContent() {
           </select>
         </div>
 
-        <a
+        <Link
           href={selectedEscrow ? `/escrows/${selectedEscrow.id}/submit` : '/submit'}
           className="gp-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
         >
-          Run New Live Submission
-        </a>
+          Run Live Submission / Attack Test
+        </Link>
       </div>
 
-      {/* Pipeline Stages */}
       <div className="gp-panel p-5 mb-6">
         <h2 className="text-sm font-bold mb-4 flex items-center gap-2">
           <Bot className="h-4 w-4 text-[#4F7CFF]" />
-          Verification Pipeline Stages
+          Rule-of-Two Quarantined Verification Pipeline
         </h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {PIPELINE_STEPS.map((label) => (
@@ -103,71 +100,39 @@ function RefereeCenterContent() {
       {verdict ? (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
           <div className="xl:col-span-7 space-y-5">
-            <div className="gp-panel p-6 space-y-4">
-              <h3 className="text-base font-bold">Deterministic & Semantic Checks</h3>
-              <div className="space-y-3">
-                {verdict.checks.map((chk) => (
-                  <div
-                    key={chk.id}
-                    className="gp-panel-elevated p-4 flex items-start justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-3">
-                      {chk.status === 'passed' ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" />
-                      ) : chk.status === 'warning' ? (
-                        <ShieldAlert className="h-4 w-4 text-amber-400 mt-0.5 shrink-0" />
-                      ) : (
-                        <XCircle className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />
-                      )}
-                      <div>
-                        <p className="text-sm font-semibold">{chk.name}</p>
-                        <p className="text-xs text-[var(--text-secondary)] mt-0.5">{chk.detail}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <DefenseMatrixCard
+              layers={verdict.defenseLayers}
+              threatScore={verdict.threatScore}
+              threatCategory={verdict.threatCategory}
+              evidence={verdict.injectionFlag.snippet}
+            />
 
-            {/* Prompt-Injection Guard */}
-            <div
-              className={`gp-panel p-6 space-y-3 ${
-                verdict.injectionFlag.detected ? 'border-red-500/40' : 'border-emerald-500/25'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold flex items-center gap-2">
-                  {verdict.injectionFlag.detected ? (
-                    <ShieldAlert className="h-5 w-5 text-red-400" />
-                  ) : (
-                    <ShieldCheck className="h-5 w-5 text-emerald-400" />
-                  )}
-                  Anti-Prompt-Injection Shield
-                </h3>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase ${
-                    verdict.injectionFlag.detected
-                      ? 'bg-red-500/20 text-red-300'
-                      : 'bg-emerald-500/15 text-emerald-300'
-                  }`}
+            <RubricMatrixCard criteria={verdict.criteriaResults} />
+
+            <div className="gp-panel p-6 space-y-3">
+              <h3 className="text-sm font-bold">Deterministic Pipeline Checks</h3>
+              {verdict.checks.map((chk) => (
+                <div
+                  key={chk.id}
+                  className="gp-panel-elevated p-3.5 flex items-start gap-3"
                 >
-                  {verdict.injectionFlag.severity}
-                </span>
-              </div>
-
-              <p className="text-sm text-[var(--text-secondary)]">
-                {verdict.injectionFlag.actionTaken}
-              </p>
-
-              {verdict.injectionFlag.snippet && (
-                <pre className="rounded-xl bg-black/40 border border-red-500/30 p-3 text-xs font-mono text-red-300 overflow-x-auto">
-                  {verdict.injectionFlag.snippet}
-                </pre>
-              )}
+                  {chk.status === 'passed' ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" />
+                  ) : chk.status === 'warning' ? (
+                    <ShieldAlert className="h-4 w-4 text-amber-400 mt-0.5 shrink-0" />
+                  ) : (
+                    <XCircle className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />
+                  )}
+                  <div>
+                    <p className="text-xs font-bold">{chk.name}</p>
+                    <p className="text-xs text-[var(--text-secondary)] mt-0.5">{chk.detail}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
-          <div className="xl:col-span-5">
+          <div className="xl:col-span-5 space-y-5">
             <div className="gp-panel p-6 space-y-5">
               <AccentBar
                 color={
@@ -181,7 +146,7 @@ function RefereeCenterContent() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs text-[var(--text-muted)] uppercase font-semibold">
-                    Final Referee Verdict
+                    Policy Engine Verdict
                   </p>
                   <h3 className="text-lg font-bold mt-0.5">{verdict.escrowTitle}</h3>
                 </div>
@@ -192,32 +157,29 @@ function RefereeCenterContent() {
                 {verdict.reasoning}
               </p>
 
-              {verdict.evidenceQuotes.length > 0 && (
-                <div className="space-y-1.5">
-                  <p className="text-xs font-bold uppercase text-[var(--text-muted)]">
-                    Evidence Quotes
-                  </p>
-                  {verdict.evidenceQuotes.map((q, i) => (
-                    <blockquote
-                      key={i}
-                      className="rounded-xl border-l-2 border-[#4F7CFF] bg-white/[0.03] px-3 py-2 text-xs font-mono text-[var(--text-secondary)]"
-                    >
-                      {q}
-                    </blockquote>
-                  ))}
-                </div>
+              {verdict.auditHash && (
+                <p className="text-xs font-mono text-[var(--text-muted)]">
+                  SHA-256 Audit Hash: {verdict.auditHash.slice(0, 20)}…
+                </p>
               )}
 
-              {selectedEscrow?.tranche1Tx && (
-                <a
-                  href={solanaExplorerTxUrl(selectedEscrow.tranche1Tx)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-mono text-[#7BA0FF] hover:underline"
-                >
-                  Solana Devnet Tranche 1: {truncateAddress(selectedEscrow.tranche1Tx)}
-                  <ExternalLink className="h-3 w-3" />
-                </a>
+              {latestSub && (latestSub.tranche1Tx || latestSub.tranche2Tx) && (
+                <div className="space-y-2.5">
+                  <VerifyProofButton submissionId={latestSub.id} />
+                  {selectedEscrow?.tranche1Tx && (
+                    <div>
+                      <a
+                        href={solanaExplorerTxUrl(selectedEscrow.tranche1Tx)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-mono text-[#7BA0FF] hover:underline"
+                      >
+                        Solana Tranche 1: {truncateAddress(selectedEscrow.tranche1Tx)}
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  )}
+                </div>
               )}
 
               <VerdictPlayer
@@ -231,7 +193,7 @@ function RefereeCenterContent() {
       ) : (
         <EmptyState
           title={`No Verdict Yet for ${selectedEscrow?.code || 'Selected Bounty'}`}
-          description="Submit a live deliverable URL to run Firecrawl + Anti-Injection + Gemini + ElevenLabs."
+          description="Submit a live deliverable URL to run the 5-layer guard, anti-cloaking check, Gemini fact-checker, and ElevenLabs."
           icon={Bot}
         />
       )}

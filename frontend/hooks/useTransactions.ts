@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
 export function useSolanaBalance(address: string) {
@@ -16,5 +16,11 @@ export function useTransactions() {
   return useQuery({
     queryKey: ['transactions'],
     queryFn: () => api.getTransactions(),
+  });
+}
+
+export function useVerifyProof() {
+  return useMutation({
+    mutationFn: (submissionId: string) => api.verifyProof(submissionId),
   });
 }

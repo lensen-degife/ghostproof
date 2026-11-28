@@ -18,8 +18,10 @@ import type {
   CreateEscrowInput,
   Dispute,
   Escrow,
+  EscrowVaultInfo,
   NotificationItem,
   PersistenceCheck,
+  ProofVerificationResult,
   SubmissionRecord,
   SubmitDeliverableInput,
   Transaction,
@@ -41,6 +43,18 @@ export function getCleanDemoUrl(): string {
 
 export function getPoisonedDemoUrl(): string {
   return `${SERVER_ORIGIN}/demo/poisoned`;
+}
+
+export function getPoisonedUnicodeDemoUrl(): string {
+  return `${SERVER_ORIGIN}/demo/poisoned-unicode`;
+}
+
+export function getPoisonedBase64DemoUrl(): string {
+  return `${SERVER_ORIGIN}/demo/poisoned-base64`;
+}
+
+export function getCloakedDemoUrl(): string {
+  return `${SERVER_ORIGIN}/demo/cloaked`;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -88,7 +102,10 @@ const escalatedDisputeIds = new Set<string>();
 const readNotificationIds = new Set<string>();
 
 export const api = {
-  // ---------------- LIVE BOUNTIES / ESCROWS ----------------
+  async getEscrowVaultInfo(): Promise<EscrowVaultInfo> {
+    return request<EscrowVaultInfo>(API_ENDPOINTS.escrowInfo);
+  },
+
   async getEscrows(): Promise<Escrow[]> {
     const raw = await request<BackendBounty[]>(API_ENDPOINTS.bounties);
     return raw.map((b, idx) => mapBackendBountyToEscrow(b, idx));
@@ -107,12 +124,10 @@ export const api = {
     return mapBackendBountyToEscrow(raw, 0);
   },
 
-  // ---------------- LIVE STATS ----------------
   async getStats(): Promise<BackendStats> {
     return request<BackendStats>(API_ENDPOINTS.stats);
   },
 
-  // ---------------- LIVE FIRECRAWL + GEMINI + ELEVENLABS + SOLANA TRANCHE 1 ----------------
   async submitAndVerify(input: SubmitDeliverableInput): Promise<SubmissionRecord> {
     const raw = await request<BackendSubmission>(API_ENDPOINTS.verifySubmission, {
       method: 'POST',
@@ -125,7 +140,6 @@ export const api = {
     return mapSubmissionRecord(raw);
   },
 
-  // ---------------- LIVE PERSISTENCE RE-CHECK + SOLANA TRANCHE 2 ----------------
   async triggerPersistenceRecheck(submissionId: string): Promise<SubmissionRecord> {
     const raw = await request<BackendSubmission>(API_ENDPOINTS.recheckSubmission(submissionId), {
       method: 'POST',
@@ -133,11 +147,23 @@ export const api = {
     return mapSubmissionRecord(raw);
   },
 
-  // ---------------- LIVE DERIVED ENDPOINTS FROM SERVER ----------------
+  async verifyProof(submissionId: string): Promise<ProofVerificationResult> {
+    return request<ProofVerificationResult>(API_ENDPOINTS.verifyProof(submissionId));
+  },
+
+  async appealSubmission(submissionId: string, appealReason: string): Promise<SubmissionRecord> {
+    const raw = await request<BackendSubmission>(API_ENDPOINTS.appealSubmission(submissionId), {
+      method: 'POST',
+      body: JSON.stringify({ appeal_reason: appealReason }),
+    });
+    return mapSubmissionRecord(raw);
+  },
+
   async getTransactions(): Promise<Transaction[]> {
     const raw = await request<BackendTransaction[]>(API_ENDPOINTS.transactions);
     return raw.map((t) => ({
       id: t.id,
+      submissionId: t.submission_id,
       hash: t.hash,
       escrowId: t.escrow_id,
       escrowTitle: t.escrow_title,
@@ -201,7 +227,6 @@ export const api = {
     items.forEach((n) => readNotificationIds.add(n.id));
   },
 
-  // ---------------- LIVE SOLANA DEVNET RPC BALANCE ----------------
   async getSolanaBalance(address: string): Promise<number> {
     if (!address) return 0;
     try {
@@ -218,7 +243,6 @@ export const api = {
     }
   },
 
-  // ---------------- USER PREFERENCES ----------------
   async getUser(): Promise<User> {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('gp_user_prefs');
