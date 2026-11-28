@@ -108,14 +108,7 @@ export default function DashboardPage() {
 
   const volumeChartData = useMemo(() => {
     const base = (escrows || []).slice(0, 7).reverse();
-    if (!base.length) {
-      return [
-        { label: 'T1', released: 0.05, locked: 0.1 },
-        { label: 'T2', released: 0.12, locked: 0.08 },
-        { label: 'T3', released: 0.18, locked: 0.14 },
-        { label: 'T4', released: 0.25, locked: 0.11 },
-      ];
-    }
+    if (!base.length) return [];
     const mult = range === '1D' ? 0.65 : range === '1W' ? 1 : range === '1M' ? 1.15 : 1.3;
     return base.map((e) => ({
       label: e.code,
@@ -126,12 +119,7 @@ export default function DashboardPage() {
 
   const barChartData = useMemo(() => {
     const items = (escrows || []).slice(0, 5);
-    if (!items.length) {
-      return [
-        { name: '01', verified: 0.1, locked: 0.05 },
-        { name: '02', verified: 0.08, locked: 0.08 },
-      ];
-    }
+    if (!items.length) return [];
     return items.map((e, idx) => ({
       name: `0${idx + 1}`,
       verified: Number(e.amount.toFixed(4)),
@@ -165,8 +153,8 @@ export default function DashboardPage() {
     }
   };
 
-  const solUsd = vaultInfo?.solUsd ?? 180;
-  const totalRewardUsd = (stats?.totalSolReward ?? 0) * solUsd;
+  const solUsd = vaultInfo?.solUsd ?? null;
+  const totalRewardUsd = solUsd !== null ? (stats?.totalSolReward ?? 0) * solUsd : null;
 
   return (
     <AppShell
@@ -257,7 +245,11 @@ export default function DashboardPage() {
           label="Total Bounties"
           value={`${stats?.totalEscrows ?? escrows?.length ?? 0}`}
           subLabel="Total SOL Value"
-          subValue={`$${totalRewardUsd.toFixed(2)} USD`}
+          subValue={
+            totalRewardUsd !== null
+              ? `$${totalRewardUsd.toFixed(2)} USD`
+              : formatSol(stats?.totalSolReward ?? 0)
+          }
         />
         <StatCard
           icon={CheckCircle2}
@@ -284,10 +276,15 @@ export default function DashboardPage() {
             <div>
               <p className="text-xs text-[var(--text-secondary)]">Total Escrow Volume</p>
               <p className="text-2xl sm:text-3xl font-bold gp-hero-num mt-0.5">
-                <CountUpNumber value={stats?.totalSolReward ?? 0} decimals={2} suffix=" SOL" />{' '}
-                <span className="text-sm font-semibold text-[#7BEA5A]">
-                  (<CountUpNumber value={totalRewardUsd} decimals={2} prefix="$" suffix=" USD" />)
-                </span>
+                <CountUpNumber value={stats?.totalSolReward ?? 0} decimals={2} suffix=" SOL" />
+                {totalRewardUsd !== null && (
+                  <>
+                    {' '}
+                    <span className="text-sm font-semibold text-[#7BEA5A]">
+                      (<CountUpNumber value={totalRewardUsd} decimals={2} prefix="$" suffix=" USD" />)
+                    </span>
+                  </>
+                )}
               </p>
             </div>
 
@@ -330,7 +327,13 @@ export default function DashboardPage() {
           </div>
 
           <div className="h-64 w-full">
-            <DashboardAreaChart data={volumeChartData} />
+            {volumeChartData.length > 0 ? (
+              <DashboardAreaChart data={volumeChartData} />
+            ) : (
+              <div className="h-full w-full rounded-2xl border border-dashed border-white/10 flex items-center justify-center text-xs text-[var(--text-muted)]">
+                No escrow volume recorded yet.
+              </div>
+            )}
           </div>
         </div>
 
@@ -349,7 +352,13 @@ export default function DashboardPage() {
             </div>
 
             <div className="h-36 w-full">
-              <DashboardBarChart data={barChartData} />
+              {barChartData.length > 0 ? (
+                <DashboardBarChart data={barChartData} />
+              ) : (
+                <div className="h-full w-full rounded-2xl border border-dashed border-white/10 flex items-center justify-center text-xs text-[var(--text-muted)]">
+                  No bounty distribution data yet.
+                </div>
+              )}
             </div>
           </div>
 

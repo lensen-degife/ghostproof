@@ -176,6 +176,17 @@ function deriveEscrowStatus(bountyStatus: string, latestSub?: SubmissionRecord):
   return 'locked';
 }
 
+export function computeSubmissionScore(sub: SubmissionRecord): number {
+  if (sub.status === 'blocked_injection' || sub.injectionDetected) {
+    return Math.max(0, 100 - (sub.threatScore || 90));
+  }
+  if (sub.criteriaResults.length > 0) {
+    const passed = sub.criteriaResults.filter((c) => c.satisfied).length;
+    return Math.round((passed / sub.criteriaResults.length) * 100);
+  }
+  return sub.stage1Passed ? 100 : 0;
+}
+
 export function mapSubmissionToVerdict(sub: SubmissionRecord, bountyTitle: string): Verdict {
   const decision: VerdictDecision =
     sub.status === 'blocked_injection' || sub.injectionDetected
@@ -184,12 +195,7 @@ export function mapSubmissionToVerdict(sub: SubmissionRecord, bountyTitle: strin
         ? 'approved'
         : 'rejected';
 
-  const confidenceScore =
-    sub.status === 'blocked_injection' || sub.injectionDetected
-      ? Math.max(5, 100 - (sub.threatScore || 90))
-      : decision === 'approved'
-        ? 97
-        : 38;
+  const confidenceScore = computeSubmissionScore(sub);
 
   const summary =
     sub.stage2Summary ||
@@ -329,14 +335,7 @@ export function mapBackendBountyToEscrow(raw: BackendBounty, index = 0): Escrow 
   ];
 
   const themes = ['blue', 'amber', 'rose', 'emerald'] as const;
-  const sparkline =
-    status === 'completed'
-      ? [40, 55, 70, 82, 92, 100]
-      : status === 'persistence_check'
-        ? [35, 48, 60, 74, 85, 92]
-        : status === 'disputed' || status === 'failed'
-          ? [65, 58, 45, 32, 20, 12]
-          : [50, 50, 50, 50, 50, 50];
+  const sparkline: number[] = [];
 
   const windowSec = Number(raw.persistence_window_seconds) || 15;
 
@@ -432,18 +431,18 @@ export function derivePersistenceChecks(escrows: Escrow[]): PersistenceCheck[] {
           auditHash: sub.auditHash,
           history: [
             {
-              timestamp: 'Initial',
+              timestamp: 'Initial Verify',
               uptimePercent: 100,
-              responseMs: 140,
+              responseMs: 0,
               status: 'up',
               contentHashMatch: true,
             },
             ...(isPassed
               ? [
                   {
-                    timestamp: 'Re-Check',
+                    timestamp: 'Re-Check Pass',
                     uptimePercent: sub.contentSimilarity ?? 100,
-                    responseMs: 125,
+                    responseMs: 0,
                     status: 'up' as const,
                     contentHashMatch:
                       !sub.recheckContentHash ||

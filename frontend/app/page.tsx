@@ -22,8 +22,10 @@ import { BrandLogo } from '@/components/layout/Sidebar';
 import { BackToTopButton, HideOnScroll } from '@/components/motion/MotionPrimitives';
 import { useAppState } from '@/components/providers/AppProviders';
 import { Timeline } from '@/components/ui/Timeline';
+import { useAuditEvents } from '@/hooks/useAudit';
 import { useScrollDirection } from '@/hooks/useScrollDirection';
 import { useSolanaWallet } from '@/hooks/useSolanaWallet';
+import { USE_MOCKS } from '@/lib/api';
 import { EASE_OUT, fadeUp, MOTION_DURATION } from '@/lib/motion';
 import { cn, truncateAddress } from '@/lib/utils';
 
@@ -77,17 +79,27 @@ const PROBLEMS = [
   },
 ];
 
-const LIVE_TICKER_EVENTS = [
-  { label: 'ESC-042 · Policy Verified · +0.25 SOL (Memo v2)', tone: 'pass' },
-  { label: 'GUARD-L1 · CSS Concealment Blocked · Threat 94/100', tone: 'block' },
-  { label: 'ESC-039 · Fingerprint 99% Match · Tranche 2 Unlocked', tone: 'pass' },
+const DEMO_TICKER_EXAMPLES = [
+  { label: 'Demo Example · 5-Layer Guard Blocked CSS_CONCEALMENT (94/100)', tone: 'block' },
+  { label: 'Demo Example · Rubric & SPL Memo v2 Verified (Tranche 1)', tone: 'pass' },
+  { label: 'Demo Example · Fingerprint Similarity Pass (Tranche 2)', tone: 'pass' },
 ] as const;
 
 export default function LandingPage() {
   const { theme, toggleTheme } = useAppState();
   const { isAuthenticated, address, openLoginModal } = useSolanaWallet();
+  const { data: auditEvents } = useAuditEvents();
   const { hidden, scrolled, scrollY } = useScrollDirection();
   const [tickerIdx, setTickerIdx] = useState(0);
+
+  const tickerItems =
+    auditEvents && auditEvents.length > 0
+      ? auditEvents.slice(0, 4).map((evt) => ({
+          label: `${evt.escrowTitle} · ${evt.action}`,
+          tone: evt.outcome === 'blocked' || evt.outcome === 'flagged' ? 'block' : 'pass',
+        }))
+      : DEMO_TICKER_EXAMPLES;
+  const isLiveFeed = Boolean(auditEvents && auditEvents.length > 0);
 
   const workflowRef = useRef<HTMLElement | null>(null);
   const { scrollYProgress } = useScroll({
@@ -98,12 +110,12 @@ export default function LandingPage() {
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setTickerIdx((prev) => (prev + 1) % LIVE_TICKER_EVENTS.length);
+      setTickerIdx((prev) => (prev + 1) % tickerItems.length);
     }, 3200);
     return () => window.clearInterval(id);
-  }, []);
+  }, [tickerItems.length]);
 
-  const currentTicker = LIVE_TICKER_EVENTS[tickerIdx];
+  const currentTicker = tickerItems[tickerIdx % tickerItems.length];
 
   return (
     <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-hidden">
@@ -142,6 +154,11 @@ export default function LandingPage() {
             </nav>
 
             <div className="flex items-center gap-2.5">
+              {USE_MOCKS && (
+                <span className="rounded-full border border-[#F5B83D]/50 bg-[#F5B83D]/10 px-2.5 py-1 text-[10px] font-bold text-[#F5B83D]">
+                  Demo data
+                </span>
+              )}
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -228,12 +245,12 @@ export default function LandingPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold gp-hero-num text-[#2DD4BF]">~0.4s</p>
-                <p className="text-xs text-[var(--text-muted)]">Solana Devnet Finality</p>
+                <p className="text-xs text-[var(--text-muted)]">Solana Slot Time (1–3s TX)</p>
               </div>
             </div>
           </motion.div>
 
-          {/* Hero Lime-to-Mint Showcase Card with Live Ticker + Verdict Player */}
+          {/* Hero Lime-to-Mint Showcase Card with Live Audit or Demo Ticker + Verdict Player */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -246,15 +263,15 @@ export default function LandingPage() {
                   Solana Devnet Vault
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0A0A0A] px-3 py-1 text-[11px] font-semibold text-[#7BEA5A]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#7BEA5A] animate-pulse" />
-                  Live Referee Feed
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#7BEA5A]" />
+                  {isLiveFeed ? 'Live API Audit Feed' : 'Illustrative Demo Feed'}
                 </span>
               </div>
 
               <div>
                 <p className="text-xs font-semibold text-[#0A0A0A]/75">Two-Step Atomic Release</p>
                 <p className="text-3xl font-extrabold tracking-[-0.03em] text-[#0A0A0A] mt-1">
-                  50% Instant · 50% Persistent
+                  50% On Verify · 50% Persistent
                 </p>
               </div>
 

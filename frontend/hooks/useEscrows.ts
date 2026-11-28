@@ -9,13 +9,25 @@ export const ESCROW_KEYS = {
   detail: (id: string) => ['escrows', id] as const,
   stats: ['stats'] as const,
   vaultInfo: ['escrow-vault-info'] as const,
+  health: ['api-health'] as const,
 };
+
+export function useApiHealth() {
+  return useQuery({
+    queryKey: ESCROW_KEYS.health,
+    queryFn: () => api.getHealth(),
+    staleTime: 30_000,
+    retry: 1,
+    refetchInterval: 45_000,
+  });
+}
 
 export function useEscrowVaultInfo() {
   return useQuery({
     queryKey: ESCROW_KEYS.vaultInfo,
     queryFn: () => api.getEscrowVaultInfo(),
     staleTime: 60_000,
+    retry: 1,
   });
 }
 

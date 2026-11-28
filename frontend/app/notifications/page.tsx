@@ -29,7 +29,7 @@ export default function NotificationsPage() {
             className="gp-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold"
           >
             <CheckCheck className="h-4 w-4 text-[#7BEA5A]" />
-            Mark all read
+            Mark all read (local)
           </button>
         ) : undefined
       }

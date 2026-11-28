@@ -360,7 +360,7 @@ export default function CreateEscrowPage() {
               className="gp-btn-primary w-full py-3.5 text-sm flex items-center justify-center gap-2 active:scale-[0.97]"
             >
               <Lock className="h-4 w-4" />
-              Lock Funds in Escrow ({numericAmount} SOL)
+              Publish Bounty & Reserve Escrow ({numericAmount} SOL)
             </button>
           </div>
         </div>
@@ -378,7 +378,7 @@ export default function CreateEscrowPage() {
           className="gp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold"
         >
           <Lock className="h-3.5 w-3.5" />
-          Lock Funds
+          Publish Escrow
         </button>
       </div>
 
@@ -388,19 +388,19 @@ export default function CreateEscrowPage() {
         onConfirm={handleConfirmLock}
         loading={createEscrow.isPending}
         holdToConfirm
-        holdLabel="Hold 1s to Lock Funds"
-        title="Confirm Escrow Fund Lock"
-        description={`Review exact amount, destination vault, and ${criteria.filter(Boolean).length} rubric checks before locking SOL.`}
+        holdLabel="Hold 1s to Publish Escrow"
+        title="Confirm Escrow Bounty Creation"
+        description={`Publishes "${title}" in Supabase backed by the GhostProof Solana Devnet vault with ${criteria.filter(Boolean).length} rubric checks (does not debit your wallet unless a confirmed Funding Tx is attached).`}
         amountSummary={{
           amount: `${numericAmount} SOL (${tranche1} + ${tranche2} SOL split)`,
           destination: vaultInfo?.vaultAddress || clientWallet,
-          hint: 'Funds stay locked unless the referee verifies your deliverable.',
+          hint: 'SOL stays locked until the referee verifies your deliverable.',
         }}
         successReceipt={
           createdReceipt
             ? {
-                title: `${createdReceipt.code} Funds Locked`,
-                subtitle: `${numericAmount} SOL secured on Solana Devnet with fail-closed AI guard.`,
+                title: `${createdReceipt.code} Escrow Created`,
+                subtitle: `${numericAmount} SOL bounty saved and ready for live deliverable submission.`,
                 txHash: createdReceipt.txHash,
                 explorerUrl: createdReceipt.txHash
                   ? solanaExplorerTxUrl(createdReceipt.txHash)

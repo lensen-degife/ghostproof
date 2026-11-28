@@ -99,20 +99,101 @@ const DEFAULT_USER_SETTINGS: User = {
   },
 };
 
-const escalatedDisputeIds = new Set<string>();
-const readNotificationIds = new Set<string>();
+const ESCALATED_STORAGE_KEY = 'gp_escalated_disputes';
+const READ_NOTIF_STORAGE_KEY = 'gp_read_notifications';
+
+function readIdSet(key: string): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function writeIdSet(key: string, set: Set<string>) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(key, JSON.stringify(Array.from(set)));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+const DEMO_BOUNTIES: BackendBounty[] = [
+  {
+    id: 'demo_bounty_01',
+    title: 'Demo Escrow: Pricing & SDK Documentation',
+    description: 'Illustrative demo dataset when NEXT_PUBLIC_USE_MOCKS=true.',
+    required_keywords: ['pricing', 'docs'],
+    acceptance_criteria: ['Displays transparent pricing tiers', 'Includes SDK docs'],
+    reward_sol: 0.1,
+    client_wallet: 'DemoClientEscrowVault11111111111111111111111',
+    status: 'tranche1_paid',
+    persistence_window_seconds: 15,
+    created_at: new Date(Date.now() - 3600_000).toISOString(),
+    submissions: [
+      {
+        id: 'demo_sub_01',
+        bounty_id: 'demo_bounty_01',
+        worker_wallet: 'DemoWorker111111111111111111111111111111111',
+        deliverable_url: 'https://supabase.com/pricing',
+        status: 'tranche1_paid',
+        injection_detected: false,
+        threat_score: 0,
+        stage1_passed: true,
+        stage2_summary: 'Demo record: criteria verified; Tranche 1 paid.',
+        criteria_results: [
+          { criterion: 'Pricing tiers present', satisfied: true, quote: 'Starter $0 · Pro $25', fixHint: '' },
+        ],
+        defense_layers: [
+          { layer: 'Layer 1 · CSS & Visual Concealment', status: 'pass', detail: 'Demo pass' },
+        ],
+        content_similarity: 100,
+        initial_content_hash: 'demo_sha256_hash_01',
+        tranche1_tx: 'DemoSignatureTranche1111111111111111111111111',
+        recheck_available_at: new Date(Date.now() + 60_000).toISOString(),
+        created_at: new Date(Date.now() - 1800_000).toISOString(),
+      },
+    ],
+  },
+];
 
 export const api = {
+  async getHealth(): Promise<{ ok: boolean; service: string; network: string }> {
+    if (USE_MOCKS) {
+      return { ok: true, service: 'ghostproof-demo', network: 'solana-devnet' };
+    }
+    return request<{ ok: boolean; service: string; network: string }>(API_ENDPOINTS.health);
+  },
+
   async getEscrowVaultInfo(): Promise<EscrowVaultInfo> {
+    if (USE_MOCKS) {
+      return {
+        vaultAddress: 'DemoEscrowVault1111111111111111111111111111',
+        solBalance: 2.5,
+        solUsd: 180,
+        etbPerUsd: 125,
+        network: 'solana-devnet',
+      };
+    }
     return request<EscrowVaultInfo>(API_ENDPOINTS.escrowInfo);
   },
 
   async getEscrows(): Promise<Escrow[]> {
+    if (USE_MOCKS) {
+      return DEMO_BOUNTIES.map((b, idx) => mapBackendBountyToEscrow(b, idx));
+    }
     const raw = await request<BackendBounty[]>(API_ENDPOINTS.bounties);
     return raw.map((b, idx) => mapBackendBountyToEscrow(b, idx));
   },
 
   async getEscrow(id: string): Promise<Escrow> {
+    if (USE_MOCKS) {
+      const found = DEMO_BOUNTIES.find((b) => b.id === id) || DEMO_BOUNTIES[0];
+      return mapBackendBountyToEscrow(found, 0);
+    }
     const raw = await request<BackendBounty>(API_ENDPOINTS.bountyById(id));
     return mapBackendBountyToEscrow(raw, 0);
   },
@@ -126,6 +207,18 @@ export const api = {
   },
 
   async getStats(): Promise<BackendStats> {
+    if (USE_MOCKS) {
+      return {
+        totalEscrows: 1,
+        totalSolReward: 0.1,
+        totalSolLocked: 0.05,
+        totalSolReleased: 0.05,
+        blockedInjections: 0,
+        verifiedSubmissions: 1,
+        pendingRechecks: 1,
+        completedEscrows: 0,
+      };
+    }
     return request<BackendStats>(API_ENDPOINTS.stats);
   },
 
@@ -205,27 +298,33 @@ export const api = {
 
   async getDisputes(): Promise<Dispute[]> {
     const escrows = await this.getEscrows();
+    const escalated = readIdSet(ESCALATED_STORAGE_KEY);
     return deriveDisputes(escrows).map((d) =>
-      escalatedDisputeIds.has(d.id)
+      escalated.has(d.id)
         ? { ...d, status: 'escalated_human', humanEscalationRequested: true }
         : d
     );
   },
 
   async escalateDispute(id: string): Promise<void> {
-    escalatedDisputeIds.add(id);
+    const escalated = readIdSet(ESCALATED_STORAGE_KEY);
+    escalated.add(id);
+    writeIdSet(ESCALATED_STORAGE_KEY, escalated);
   },
 
   async getNotifications(): Promise<NotificationItem[]> {
     const escrows = await this.getEscrows();
+    const readIds = readIdSet(READ_NOTIF_STORAGE_KEY);
     return deriveNotifications(escrows).map((n) =>
-      readNotificationIds.has(n.id) ? { ...n, read: true } : n
+      readIds.has(n.id) ? { ...n, read: true } : n
     );
   },
 
   async markAllNotificationsRead(): Promise<void> {
     const items = await this.getNotifications();
-    items.forEach((n) => readNotificationIds.add(n.id));
+    const readIds = readIdSet(READ_NOTIF_STORAGE_KEY);
+    items.forEach((n) => readIds.add(n.id));
+    writeIdSet(READ_NOTIF_STORAGE_KEY, readIds);
   },
 
   async getSolanaBalance(address: string): Promise<number> {

@@ -35,7 +35,7 @@ export default function DisputesPage() {
     try {
       await escalate.mutateAsync({ id: selectedId });
       setSelectedId(null);
-      toast.success('Flagged for human arbitration review.');
+      toast.info('Marked locally in browser session for arbitration review (backend arbitration queue planned).');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Escalation failed'));
     }
@@ -216,9 +216,9 @@ export default function DisputesPage() {
         onConfirm={handleConfirmEscalate}
         loading={escalate.isPending}
         tone="danger"
-        title="Flag Submission for Human Review"
-        description="Solana Devnet funds stay locked while an arbitrator reviews the Firecrawl snapshot and 5-layer guard output."
-        confirmLabel="Confirm Flag"
+        title="Flag Submission Locally for Review"
+        description="Marks this submission as escalated in your browser session while funds remain locked on Solana Devnet (full multi-party arbitration dashboard coming soon)."
+        confirmLabel="Confirm Local Flag"
       />
     </AppShell>
   );

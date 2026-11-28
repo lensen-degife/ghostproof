@@ -178,42 +178,52 @@ export default function PersistencePage() {
                   </span>
                 </div>
 
-                {/* Status-page-style 20-segment Uptime & Fingerprint Bars with hover tooltips */}
-                <div className="gp-panel-elevated p-3.5 space-y-2">
+                {/* Real Two-Stage Persistence Checkpoints (no synthetic uptime padding) */}
+                <div className="gp-panel-elevated p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="font-semibold text-[var(--text-secondary)]">
-                      Live Uptime & Similarity Probes
+                      Recorded Persistence Checkpoints
                     </span>
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[#7BEA5A]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#7BEA5A] animate-pulse" />
-                      100.0% Live
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#7BEA5A]" />
+                      {item.checksCompleted}/{item.checksTotal} Complete
                     </span>
                   </div>
-                  <div
-                    className="grid gap-1"
-                    style={{ gridTemplateColumns: 'repeat(20, minmax(0, 1fr))' }}
-                    role="list"
-                    aria-label="Persistence uptime probe history"
-                  >
-                    {Array.from({ length: 20 }).map((_, barIdx) => {
-                      const hist = item.history[barIdx % Math.max(1, item.history.length)];
-                      const pct = hist?.uptimePercent ?? (item.contentSimilarity ?? 100);
-                      const ok = pct >= 70 && !item.cloakingDetected;
-                      return (
-                        <Tooltip
-                          key={barIdx}
-                          content={`Probe #${barIdx + 1} · ${hist?.timestamp || 'Live'} · ${pct}% match`}
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <Tooltip content={`Initial SHA-256: ${item.initialContentHash?.slice(0, 12) || 'Recorded'}`}>
+                      <div className="w-full rounded-xl border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 p-2.5">
+                        <p className="text-[10px] font-bold uppercase text-[#7BEA5A]">Check #1 · Pass</p>
+                        <p className="font-semibold mt-0.5 truncate">Initial Scrape &amp; Hash</p>
+                      </div>
+                    </Tooltip>
+                    <Tooltip
+                      content={
+                        isPassed
+                          ? `Similarity ${item.contentSimilarity ?? 100}% · Hash ${item.recheckContentHash?.slice(0, 12) || 'verified'}`
+                          : 'Awaiting live persistence re-check trigger'
+                      }
+                    >
+                      <div
+                        className={`w-full rounded-xl border p-2.5 ${
+                          isPassed
+                            ? 'border-[#7BEA5A]/45 bg-[#7BEA5A]/10'
+                            : 'border-[#F5B83D]/45 bg-[#F5B83D]/10'
+                        }`}
+                      >
+                        <p
+                          className={`text-[10px] font-bold uppercase ${
+                            isPassed ? 'text-[#7BEA5A]' : 'text-[#F5B83D]'
+                          }`}
                         >
-                          <div
-                            className={`h-6 w-full rounded-[4px] transition-opacity hover:opacity-80 ${
-                              ok
-                                ? 'bg-gradient-to-t from-[#4ADE80] to-[#B6F23A]'
-                                : 'bg-[#F5B83D]'
-                            }`}
-                          />
-                        </Tooltip>
-                      );
-                    })}
+                          {isPassed ? 'Check #2 · Pass' : 'Check #2 · Pending'}
+                        </p>
+                        <p className="font-semibold mt-0.5 truncate">
+                          {isPassed
+                            ? `Similarity ${item.contentSimilarity ?? 100}%`
+                            : 'Awaiting Re-Check'}
+                        </p>
+                      </div>
+                    </Tooltip>
                   </div>
                 </div>
 

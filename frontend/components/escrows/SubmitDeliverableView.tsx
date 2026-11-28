@@ -34,6 +34,7 @@ import {
   getPoisonedDemoUrl,
   getPoisonedUnicodeDemoUrl,
 } from '@/lib/api';
+import { computeSubmissionScore } from '@/lib/mappers';
 import { EASE_OUT, fadeIn, MOTION_DURATION, scaleIn } from '@/lib/motion';
 import {
   cn,
@@ -52,9 +53,9 @@ const VerdictPlayer = dynamic(
 
 const REFEREE_SEQUENCE = [
   'Fetching deliverable',
-  'Checking it is live',
+  'Live & UA check',
   'Content match',
-  'Authenticity',
+  'Criteria check',
   'Manipulation scan',
   'Verdict',
 ] as const;
@@ -171,13 +172,7 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
     return 'pass';
   };
 
-  const confidencePercent = result
-    ? result.injectionDetected
-      ? Math.max(8, 100 - (result.threatScore || 85))
-      : result.status === 'tranche1_paid'
-        ? 96
-        : 42
-    : 0;
+  const confidencePercent = result ? computeSubmissionScore(result) : 0;
 
   return (
     <AppShell
@@ -363,7 +358,7 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                   <div className="flex items-center gap-3">
                     <div className="text-right">
                       <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                        Confidence
+                        {result.injectionDetected ? 'Safety Score' : 'Criteria Score'}
                       </p>
                       <CountUpNumber
                         value={confidencePercent}

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { BrandLogo } from '@/components/layout/Sidebar';
 import { useAppState } from '@/components/providers/AppProviders';
 import { useSolanaWallet } from '@/hooks/useSolanaWallet';
+import { USE_MOCKS } from '@/lib/api';
 import { cn, isValidSolanaAddress, truncateAddress } from '@/lib/utils';
 
 export default function ConnectPage() {
@@ -66,9 +67,16 @@ export default function ConnectPage() {
         </div>
 
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 px-3 py-0.5 text-[11px] font-semibold text-[#7BEA5A] mb-2">
-            Solana Devnet · Pollar Auth
-          </span>
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7BEA5A]/45 bg-[#7BEA5A]/10 px-3 py-0.5 text-[11px] font-semibold text-[#7BEA5A]">
+              Solana Devnet · Pollar Auth
+            </span>
+            {USE_MOCKS && (
+              <span className="inline-flex rounded-full border border-[#F5B83D]/50 bg-[#F5B83D]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#F5B83D]">
+                Demo data
+              </span>
+            )}
+          </div>
           <h1 className="text-2xl font-bold tracking-[-0.02em]">Connect Solana Wallet & Choose Role</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
             Sign in with Pollar (Google social wallet or Solana wallet) or paste a Solana Devnet public key.

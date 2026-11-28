@@ -54,7 +54,12 @@ export default function SettingsPage() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <form onSubmit={handleSaveProfile} className="xl:col-span-7 space-y-5">
           <div className="gp-panel p-6 space-y-4">
-            <h2 className="text-base font-bold">Profile & Role</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold">Profile & Role (Browser Local)</h2>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                Saved locally in browser · UI workspace role only
+              </span>
+            </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Display Name</label>

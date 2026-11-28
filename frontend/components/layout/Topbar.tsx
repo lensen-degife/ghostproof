@@ -26,6 +26,7 @@ import { toast } from 'sonner';
 import { HideOnScroll } from '@/components/motion/MotionPrimitives';
 import { useAppState, type LanguageCode } from '@/components/providers/AppProviders';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { useApiHealth } from '@/hooks/useEscrows';
 import { useMarkNotificationsRead, useNotifications } from '@/hooks/useNotifications';
 import { useScrollDirection } from '@/hooks/useScrollDirection';
 import { useSolanaWallet } from '@/hooks/useSolanaWallet';
@@ -82,6 +83,7 @@ export function Topbar() {
     switchToDevnet,
   } = useSolanaWallet();
   const { data: notifications } = useNotifications();
+  const { data: healthData, isLoading: healthLoading, isError: healthError } = useApiHealth();
   const markAllRead = useMarkNotificationsRead();
 
   const [searchFocused, setSearchFocused] = useState(false);
@@ -249,10 +251,27 @@ export function Topbar() {
             <Search className="h-4 w-4" />
           </button>
 
-          {/* Operational dot + Network pill */}
+          {/* Live API Health dot + Network pill */}
           <div className="hidden xl:flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px] font-semibold">
-            <span className="h-2 w-2 rounded-full bg-[#7BEA5A]" />
-            <span className="text-[var(--text-secondary)]">Operational</span>
+            <span
+              className={cn(
+                'h-2 w-2 rounded-full',
+                healthLoading
+                  ? 'bg-[#F5B83D]'
+                  : healthError || !healthData?.ok
+                    ? 'bg-[#FF5C5C]'
+                    : 'bg-[#7BEA5A]'
+              )}
+            />
+            <span className="text-[var(--text-secondary)]">
+              {USE_MOCKS
+                ? 'Mock Mode'
+                : healthLoading
+                  ? 'Checking API'
+                  : healthError || !healthData?.ok
+                    ? 'API Offline'
+                    : 'API Online'}
+            </span>
             <span className="text-[var(--text-muted)]">·</span>
             <span className={networkMismatch ? 'text-[#F5B83D]' : 'text-[#7BEA5A]'}>
               {networkMismatch ? 'Wrong Net' : 'Solana Devnet'}
@@ -274,7 +293,7 @@ export function Topbar() {
           )}
 
           {USE_MOCKS && (
-            <span className="hidden md:inline-flex rounded-full border border-[#F5B83D]/50 bg-[#F5B83D]/10 px-2.5 py-1 text-[10px] font-bold text-[#F5B83D]">
+            <span className="inline-flex rounded-full border border-[#F5B83D]/50 bg-[#F5B83D]/10 px-2.5 py-1 text-[10px] font-bold text-[#F5B83D]">
               Demo data
             </span>
           )}

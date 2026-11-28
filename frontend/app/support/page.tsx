@@ -29,7 +29,7 @@ export default function SupportPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success('Support request logged.');
+    toast.info('Saved locally as draft note (no backend support ticket endpoint configured).');
     setSubject('');
     setMessage('');
   };
@@ -68,10 +68,15 @@ export default function SupportPage() {
               <HelpCircle className="h-4 w-4 text-[#2DD4BF]" /> Live Backend Endpoints
             </h2>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              Connected live to <code className="text-[#7BEA5A]">GET /api/bounties</code>,{' '}
+              Backend Express routes implemented in <code className="text-[#7BEA5A]">server/src/index.ts</code>:{' '}
+              <code className="text-[#7BEA5A]">GET /api/health</code>,{' '}
+              <code className="text-[#7BEA5A]">GET /api/escrow/info</code>,{' '}
+              <code className="text-[#7BEA5A]">GET /api/bounties</code>,{' '}
               <code className="text-[#7BEA5A]">POST /api/bounties</code>,{' '}
               <code className="text-[#7BEA5A]">POST /api/submissions/verify</code>,{' '}
               <code className="text-[#7BEA5A]">POST /api/submissions/:id/recheck</code>,{' '}
+              <code className="text-[#7BEA5A]">GET /api/submissions/:id/verify-proof</code>,{' '}
+              <code className="text-[#7BEA5A]">POST /api/submissions/:id/appeal</code>,{' '}
               <code className="text-[#7BEA5A]">GET /api/transactions</code>,{' '}
               <code className="text-[#7BEA5A]">GET /api/audit</code>, and{' '}
               <code className="text-[#7BEA5A]">GET /api/stats</code>.
@@ -80,9 +85,17 @@ export default function SupportPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="lg:col-span-5 gp-panel p-6 space-y-4 h-fit">
-          <h2 className="text-base font-bold flex items-center gap-2">
-            <MessageSquare className="h-4 w-4 text-[#7BEA5A]" /> Contact Support
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold flex items-center gap-2">
+              <MessageSquare className="h-4 w-4 text-[#7BEA5A]" /> Local Feedback Note
+            </h2>
+            <span className="rounded-full border border-[#F5B83D]/50 bg-[#F5B83D]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#F5B83D]">
+              Ticketing Soon
+            </span>
+          </div>
+          <p className="text-xs text-[var(--text-muted)]">
+            No live support ticketing server is attached yet; submissions here act as a local form preview only.
+          </p>
           <div>
             <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Subject</label>
             <input

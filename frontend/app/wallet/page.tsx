@@ -25,7 +25,7 @@ export default function WalletPage() {
     openTxHistoryModal,
   } = useSolanaWallet();
   const { data: solBalance } = useSolanaBalance(address);
-  const { data: vaultInfo } = useEscrowVaultInfo();
+  const { data: vaultInfo, isLoading: vaultLoading, isError: vaultError } = useEscrowVaultInfo();
   const { data: stats } = useStats();
   const { data: transactions, isLoading, error, refetch } = useTransactions();
 
@@ -118,7 +118,11 @@ export default function WalletPage() {
           <div>
             <p className="text-xs text-[var(--text-secondary)]">Escrow Vault Balance</p>
             <p className="text-3xl font-bold tabular-nums text-[#F5B83D] mt-1">
-              {formatSol(vaultInfo?.solBalance ?? 0)}
+              {vaultLoading
+                ? 'Checking...'
+                : vaultError || !vaultInfo
+                  ? 'Unavailable'
+                  : formatSol(vaultInfo.solBalance)}
             </p>
           </div>
           <div>
@@ -134,7 +138,11 @@ export default function WalletPage() {
             <AccentBar color="#7BEA5A" />
             <p className="text-xs text-[var(--text-secondary)]">Escrow Vault Public Key</p>
             <p className="text-xs font-mono font-bold">
-              {vaultInfo?.vaultAddress ? truncateAddress(vaultInfo.vaultAddress, 8, 6) : 'Loading...'}
+              {vaultLoading
+                ? 'Checking...'
+                : vaultError || !vaultInfo?.vaultAddress
+                  ? 'Vault endpoint offline (404)'
+                  : truncateAddress(vaultInfo.vaultAddress, 8, 6)}
             </p>
           </div>
           <div className="space-y-2">
@@ -144,9 +152,13 @@ export default function WalletPage() {
           </div>
           <div className="space-y-2">
             <AccentBar color="#2DD4BF" />
-            <p className="text-xs text-[var(--text-secondary)]">Live Rate</p>
+            <p className="text-xs text-[var(--text-secondary)]">Live SOL Rate</p>
             <p className="text-sm font-bold">
-              1 SOL ≈ ${vaultInfo?.solUsd ?? 180} / {((vaultInfo?.solUsd ?? 180) * (vaultInfo?.etbPerUsd ?? 125)).toLocaleString()} ETB
+              {vaultLoading
+                ? 'Checking...'
+                : vaultError || !vaultInfo?.solUsd
+                  ? 'Rate feed unavailable'
+                  : `1 SOL ≈ $${vaultInfo.solUsd} / ${(vaultInfo.solUsd * (vaultInfo.etbPerUsd || 125)).toLocaleString()} ETB`}
             </p>
           </div>
         </div>

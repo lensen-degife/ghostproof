@@ -27,7 +27,7 @@ import {
 import { useAppState } from '@/components/providers/AppProviders';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useDisputes } from '@/hooks/useDisputes';
-import { useEscrows } from '@/hooks/useEscrows';
+import { useApiHealth, useEscrows } from '@/hooks/useEscrows';
 import { useNotifications } from '@/hooks/useNotifications';
 import { drawerLeft, EASE_OUT, MOTION_DURATION, SPRING_TACTILE } from '@/lib/motion';
 import { NAV_STYLE } from '@/lib/uiConfig';
@@ -88,6 +88,7 @@ export function Sidebar() {
   const { data: escrows } = useEscrows();
   const { data: disputes } = useDisputes();
   const { data: notifications } = useNotifications();
+  const { data: healthData, isError: healthError } = useApiHealth();
   const drawerRef = useRef<HTMLElement | null>(null);
 
   const activeEscrowsCount = escrows?.filter((e) => e.status !== 'completed').length ?? 0;
@@ -372,9 +373,19 @@ export function Sidebar() {
               <div className="rounded-[18px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
                 <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
                   <span>Fail-Closed Guard</span>
-                  <span className="inline-flex items-center gap-1.5 text-[10px] text-[#7BEA5A]">
-                    <span className="h-2 w-2 rounded-full bg-[#7BEA5A]" />
-                    Operational
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 text-[10px]',
+                      healthError ? 'text-[#FF5C5C]' : 'text-[#7BEA5A]'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'h-2 w-2 rounded-full',
+                        healthError ? 'bg-[#FF5C5C]' : 'bg-[#7BEA5A]'
+                      )}
+                    />
+                    {healthError ? 'API Offline' : healthData?.ok ? 'Online' : 'Guard Ready'}
                   </span>
                 </div>
                 <p className="text-[11px] text-[var(--text-secondary)] mt-1 leading-relaxed">

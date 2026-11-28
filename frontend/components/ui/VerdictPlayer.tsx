@@ -165,7 +165,8 @@ export function VerdictPlayer({
       return;
     }
 
-    if (audioUrl) {
+    const preferWebSpeech = voiceSettings.voiceId === 'webspeech-fallback';
+    if (audioUrl && !preferWebSpeech) {
       try {
         if (!audioRef.current || audioRef.current.src !== audioUrl) {
           const audio = new Audio(audioUrl);
@@ -270,7 +271,10 @@ export function VerdictPlayer({
                 {label}
               </span>
               <span className="hidden sm:inline-flex rounded-full border border-[#7BEA5A]/30 bg-[#7BEA5A]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#7BEA5A]">
-                {audioUrl ? 'ElevenLabs Audio' : 'Web Speech Fallback'} · {voiceSettings.speed.toFixed(1)}x
+                {audioUrl && voiceSettings.voiceId !== 'webspeech-fallback'
+                  ? 'ElevenLabs Audio'
+                  : 'Web Speech API'}{' '}
+                · {voiceSettings.speed.toFixed(1)}x
               </span>
             </div>
 
