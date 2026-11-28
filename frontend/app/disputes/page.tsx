@@ -21,7 +21,7 @@ import { EmptyState, ErrorState } from '@/components/ui/EmptyState';
 import { RubricMatrixCard } from '@/components/ui/RubricMatrixCard';
 import { CardSkeleton } from '@/components/ui/Skeleton';
 import { useAppealSubmission, useDisputes, useEscalateDispute } from '@/hooks/useDisputes';
-import { formatDateTime, getErrorMessage } from '@/lib/utils';
+import { formatDateTime, getErrorMessage, isRetryableError } from '@/lib/utils';
 
 export default function DisputesPage() {
   const { t } = useAppState();
@@ -58,7 +58,11 @@ export default function DisputesPage() {
         toast.warning('Re-audit completed, but criteria still did not pass.');
       }
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Appeal re-audit failed'));
+      if (isRetryableError(err)) {
+        toast.warning('AI Referee is busy — 0 SOL moved. Click Submit Appeal again to retry.');
+      } else {
+        toast.error(getErrorMessage(err, 'Appeal re-audit failed'));
+      }
     }
   };
 

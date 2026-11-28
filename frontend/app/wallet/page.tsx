@@ -124,7 +124,9 @@ export default function WalletPage() {
                 ? 'Checking...'
                 : vaultError || !vaultInfo
                   ? 'Unavailable'
-                  : formatSol(vaultInfo.solBalance)}
+                  : typeof vaultInfo.solBalance === 'number'
+                    ? formatSol(vaultInfo.solBalance)
+                    : 'RPC Unavailable'}
             </p>
           </div>
           <div>
@@ -160,7 +162,9 @@ export default function WalletPage() {
                 ? 'Checking...'
                 : vaultError || !vaultInfo?.solUsd
                   ? 'Rate feed unavailable'
-                  : `1 SOL ≈ $${vaultInfo.solUsd} / ${(vaultInfo.solUsd * (vaultInfo.etbPerUsd || 125)).toLocaleString()} ETB`}
+                  : `1 SOL ≈ $${vaultInfo.solUsd.toFixed(2)} / ~${Math.round(
+                      vaultInfo.solUsd * (vaultInfo.usdEtb ?? vaultInfo.etbPerUsd ?? 163.7)
+                    ).toLocaleString()} ETB`}
             </p>
           </div>
         </div>
@@ -218,7 +222,7 @@ export default function WalletPage() {
             badgeLabel="Escrow Reserve"
             title="Server Escrow Vault"
             subtitle={vaultInfo?.vaultAddress ? truncateAddress(vaultInfo.vaultAddress) : '—'}
-            footerRight={formatSol(vaultInfo?.solBalance ?? 0)}
+            footerRight={typeof vaultInfo?.solBalance === 'number' ? formatSol(vaultInfo.solBalance) : '—'}
             theme="amber"
           />
           <GlassCard

@@ -6,10 +6,40 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function isRetryableError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const candidate = err as { retryable?: unknown; status?: unknown };
+  return candidate.retryable === true || candidate.status === 503;
+}
+
 export function getErrorMessage(err: unknown, fallback = 'Request failed'): string {
-  if (err instanceof Error && err.message) return err.message;
-  if (typeof err === 'string' && err) return err;
-  return fallback;
+  const raw =
+    err instanceof Error && err.message
+      ? err.message
+      : typeof err === 'string' && err
+        ? err
+        : '';
+  if (!raw) return fallback;
+
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as {
+        error?: string | { message?: string; code?: number };
+        message?: string;
+      };
+      if (typeof parsed.error === 'string' && parsed.error) return parsed.error;
+      if (parsed.error && typeof parsed.error === 'object' && parsed.error.message) {
+        return parsed.error.code === 503
+          ? 'AI Referee is busy — 0 SOL moved. Click Verify again to retry.'
+          : parsed.error.message;
+      }
+      if (typeof parsed.message === 'string' && parsed.message) return parsed.message;
+    } catch {
+      // not valid JSON
+    }
+  }
+  return raw;
 }
 
 export function formatSol(amount: number, decimals = 4): string {

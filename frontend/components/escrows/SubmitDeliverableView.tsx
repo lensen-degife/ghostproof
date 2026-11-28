@@ -41,6 +41,7 @@ import {
   cn,
   formatRelativeTime,
   getErrorMessage,
+  isRetryableError,
   isValidSolanaAddress,
   solanaExplorerTxUrl,
   truncateAddress,
@@ -74,6 +75,7 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
   const [activeStepIndex, setActiveStepIndex] = useState(-1);
   const [result, setResult] = useState<SubmissionRecord | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
+  const [retryNotice, setRetryNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!bountyId && escrows?.length) {
@@ -124,6 +126,7 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
     }
 
     setResult(null);
+    setRetryNotice(null);
     setLiveAnnouncement('Running AI Referee 6-stage verification pipeline.');
 
     try {
@@ -150,9 +153,16 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
       }
     } catch (err: unknown) {
       setActiveStepIndex(-1);
-      const errMsg = getErrorMessage(err, 'Verification failed');
-      setLiveAnnouncement(errMsg);
-      toast.error(errMsg);
+      if (isRetryableError(err)) {
+        const retryMsg = 'AI Referee is busy — 0 SOL moved. Click Verify again to retry.';
+        setRetryNotice(retryMsg);
+        setLiveAnnouncement(retryMsg);
+        toast.warning(retryMsg);
+      } else {
+        const errMsg = getErrorMessage(err, 'Verification failed');
+        setLiveAnnouncement(errMsg);
+        toast.error(errMsg);
+      }
     }
   };
 
@@ -322,6 +332,16 @@ export function SubmitDeliverableView({ preselectedId }: { preselectedId?: strin
                 )}
               </div>
             </div>
+
+            {retryNotice && (
+              <div
+                role="alert"
+                className="rounded-2xl border border-[#F5B83D]/45 bg-[#F5B83D]/10 px-4 py-3 text-xs font-medium text-[#F5B83D] flex items-center gap-2.5"
+              >
+                <ShieldAlert className="h-4 w-4 shrink-0" />
+                <span>{retryNotice}</span>
+              </div>
+            )}
 
             <button
               type="submit"

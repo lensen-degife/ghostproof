@@ -33,10 +33,14 @@ export interface CriterionResult {
 }
 
 export interface EscrowVaultInfo {
-  vaultAddress: string;
-  solBalance: number;
+  vaultAddress: string | null;
+  solBalance: number | null;
+  vaultBalanceSol?: number | null;
   solUsd: number;
+  usdEtb?: number;
   etbPerUsd: number;
+  priceSource?: 'live' | 'fallback';
+  fetchedAt?: number;
   network: string;
 }
 

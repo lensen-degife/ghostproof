@@ -58,6 +58,85 @@ export function getCloakedDemoUrl(): string {
   return `${SERVER_ORIGIN}/demo/cloaked`;
 }
 
+export class ApiError extends Error {
+  public readonly status: number;
+  public readonly retryable: boolean;
+
+  constructor(message: string, status: number, retryable = false) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.retryable = retryable;
+  }
+}
+
+function parseApiErrorBody(
+  body: unknown,
+  status: number
+): { message: string; retryable: boolean } {
+  const retryable =
+    status === 503 ||
+    Boolean(
+      typeof body === 'object' &&
+        body !== null &&
+        'retryable' in body &&
+        (body as { retryable?: unknown }).retryable === true
+    );
+
+  if (typeof body === 'object' && body !== null) {
+    const obj = body as {
+      error?: string | { message?: string; code?: number };
+      message?: string;
+    };
+
+    let rawMsg = '';
+    if (typeof obj.error === 'string') {
+      rawMsg = obj.error;
+    } else if (obj.error && typeof obj.error === 'object' && typeof obj.error.message === 'string') {
+      rawMsg = obj.error.message;
+    } else if (typeof obj.message === 'string') {
+      rawMsg = obj.message;
+    }
+
+    // Unwrap if rawMsg itself is a serialized Google/proxy JSON blob
+    if (rawMsg.trim().startsWith('{')) {
+      try {
+        const inner = JSON.parse(rawMsg) as { error?: { message?: string; code?: number } };
+        if (inner?.error?.code === 503 || retryable) {
+          return {
+            message: 'AI Referee is busy — 0 SOL moved. Click Verify again to retry.',
+            retryable: true,
+          };
+        }
+        if (inner?.error?.message) {
+          return { message: inner.error.message, retryable };
+        }
+      } catch {
+        // leave rawMsg as-is
+      }
+    }
+
+    if (retryable && !rawMsg) {
+      return {
+        message: 'AI Referee is busy — 0 SOL moved. Click Verify again to retry.',
+        retryable: true,
+      };
+    }
+
+    if (rawMsg) {
+      return { message: rawMsg, retryable };
+    }
+  }
+
+  return {
+    message:
+      status === 503
+        ? 'AI Referee is busy — 0 SOL moved. Click Verify again to retry.'
+        : `Request failed (${status})`,
+    retryable,
+  };
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -70,7 +149,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || body.message || `Request failed (${res.status})`);
+    const parsed = parseApiErrorBody(body, res.status);
+    throw new ApiError(parsed.message, res.status, parsed.retryable);
   }
   return res.json() as Promise<T>;
 }
@@ -173,12 +253,56 @@ export const api = {
       return {
         vaultAddress: 'DemoEscrowVault1111111111111111111111111111',
         solBalance: 2.5,
-        solUsd: 180,
-        etbPerUsd: 125,
+        vaultBalanceSol: 2.5,
+        solUsd: 70.46,
+        usdEtb: 163.7,
+        etbPerUsd: 163.7,
+        priceSource: 'fallback',
         network: 'solana-devnet',
       };
     }
-    return request<EscrowVaultInfo>(API_ENDPOINTS.escrowInfo);
+
+    interface RawEscrowInfo {
+      vaultAddress?: string | null;
+      vault_address?: string | null;
+      solBalance?: number | null;
+      sol_balance?: number | null;
+      vaultBalanceSol?: number | null;
+      vault_balance_sol?: number | null;
+      solUsd?: number;
+      sol_usd?: number;
+      usdEtb?: number;
+      usd_etb?: number;
+      etbPerUsd?: number;
+      etb_per_usd?: number;
+      priceSource?: 'live' | 'fallback';
+      price_source?: 'live' | 'fallback';
+      source?: 'live' | 'fallback';
+      fetchedAt?: number;
+      network?: string;
+    }
+
+    const raw = await request<RawEscrowInfo>(API_ENDPOINTS.escrowInfo);
+    const rawBalance = raw.vaultBalanceSol ?? raw.solBalance ?? raw.vault_balance_sol ?? raw.sol_balance;
+    const parsedBalance = typeof rawBalance === 'number' && Number.isFinite(rawBalance) ? rawBalance : null;
+    const rawSolUsd = Number(raw.solUsd ?? raw.sol_usd);
+    const solUsd = Number.isFinite(rawSolUsd) && rawSolUsd > 0 ? rawSolUsd : 70.46;
+    const rawEtb = Number(raw.usdEtb ?? raw.etbPerUsd ?? raw.usd_etb ?? raw.etb_per_usd);
+    const usdEtb = Number.isFinite(rawEtb) && rawEtb > 0 ? rawEtb : 163.7;
+    const priceSource: 'live' | 'fallback' =
+      raw.priceSource ?? raw.price_source ?? raw.source ?? (rawSolUsd > 0 ? 'live' : 'fallback');
+
+    return {
+      vaultAddress: raw.vaultAddress ?? raw.vault_address ?? null,
+      solBalance: parsedBalance,
+      vaultBalanceSol: parsedBalance,
+      solUsd,
+      usdEtb,
+      etbPerUsd: usdEtb,
+      priceSource,
+      fetchedAt: raw.fetchedAt,
+      network: raw.network || 'solana-devnet',
+    };
   },
 
   async getEscrows(): Promise<Escrow[]> {

@@ -3,7 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import ws from 'ws';
 import { createClient } from '@supabase/supabase-js';
-import { Connection, LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
+import { LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
 import {
   checkAntiCloaking,
   computeAuditHash,
@@ -18,6 +18,8 @@ import {
   verifySolanaProof,
 } from './services/verifier.js';
 import { sanitizeVisibleContent } from './services/securityGuard.js';
+import { ServiceUnavailableError } from './services/geminiClient.js';
+import { withSolanaRpc } from './services/solanaRpc.js';
 
 const app = express();
 app.use(cors({ origin: true }));
@@ -38,6 +40,96 @@ const recentVerifyLocks = new Map<string, number>();
 
 function explorerUrl(sig: string) {
   return `${EXPLORER_BASE}/${sig}?cluster=devnet`;
+}
+
+const BOUNTY_EXTENDED_COLS = [
+  'acceptance_criteria',
+  'funding_tx',
+  'persistence_window_seconds',
+] as const;
+
+const SUBMISSION_EXTENDED_COLS = [
+  'threat_category',
+  'threat_score',
+  'defense_layers',
+  'criteria_results',
+  'initial_content_hash',
+  'initial_word_count',
+  'recheck_content_hash',
+  'content_similarity',
+  'cloaking_detected',
+  'audit_hash',
+  'appeal_reason',
+  'appeal_status',
+] as const;
+
+function isMissingColumnError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return (
+    error.code === 'PGRST204' ||
+    error.code === '42703' ||
+    /Could not find the .* column|column .* does not exist/i.test(error.message || '')
+  );
+}
+
+function stripColumns<T extends Record<string, any>>(row: T, cols: readonly string[]): Record<string, any> {
+  const copy: Record<string, any> = { ...row };
+  for (const col of cols) {
+    delete copy[col];
+  }
+  return copy;
+}
+
+async function insertBountyResilient(payload: Record<string, any>) {
+  const primary = await supabase.from('bounties').insert(payload).select().single();
+  if (!primary.error) return primary;
+  if (!isMissingColumnError(primary.error)) return primary;
+
+  console.warn('[supabase] Bounties schema missing migration columns; retrying core insert.');
+  const fallback = await supabase
+    .from('bounties')
+    .insert(stripColumns(payload, BOUNTY_EXTENDED_COLS))
+    .select()
+    .single();
+  if (fallback.data) {
+    fallback.data = { ...payload, ...fallback.data };
+  }
+  return fallback;
+}
+
+async function insertSubmissionResilient(payload: Record<string, any>) {
+  const primary = await supabase.from('submissions').insert(payload).select().single();
+  if (!primary.error) return primary;
+  if (!isMissingColumnError(primary.error)) return primary;
+
+  console.warn('[supabase] Submissions schema missing migration columns; retrying core insert.');
+  const fallback = await supabase
+    .from('submissions')
+    .insert(stripColumns(payload, SUBMISSION_EXTENDED_COLS))
+    .select()
+    .single();
+  if (fallback.data) {
+    fallback.data = { ...payload, ...fallback.data };
+  }
+  return fallback;
+}
+
+async function updateSubmissionResilient(id: string, patch: Record<string, any>) {
+  const primary = await supabase.from('submissions').update(patch).eq('id', id).select().single();
+  if (!primary.error) return primary;
+  if (!isMissingColumnError(primary.error)) return primary;
+
+  console.warn('[supabase] Submissions schema missing migration columns; retrying core update.');
+  const corePatch = stripColumns(patch, SUBMISSION_EXTENDED_COLS);
+  if (Object.keys(corePatch).length === 0) {
+    const existing = await supabase.from('submissions').select('*').eq('id', id).single();
+    return existing;
+  }
+  const fallback = await supabase.from('submissions').update(corePatch).eq('id', id).select().single();
+  if (fallback.data) {
+    fallback.data = { ...patch, ...fallback.data };
+  }
+  return fallback;
 }
 
 // Health check
@@ -161,19 +253,25 @@ await client.createEscrow({ amountSol: 0.1 });</code></pre>
 
 // Live Solana Devnet wallet balance lookup
 app.get('/api/solana/balance/:address', async (req, res) => {
+  let pubkey: PublicKey;
   try {
-    const pubkey = new PublicKey(req.params.address);
-    const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
-    const connection = new Connection(rpcUrl, 'confirmed');
-    const lamports = await connection.getBalance(pubkey);
-    res.json({
+    pubkey = new PublicKey(req.params.address);
+  } catch {
+    return res.status(400).json({ error: 'Invalid Solana public key' });
+  }
+
+  try {
+    const lamports = await withSolanaRpc((connection) => connection.getBalance(pubkey));
+    return res.json({
       address: pubkey.toBase58(),
       lamports,
       solBalance: lamports / LAMPORTS_PER_SOL,
       network: 'devnet',
     });
-  } catch {
-    res.status(400).json({ error: 'Invalid Solana public key' });
+  } catch (err: any) {
+    return res.status(502).json({
+      error: err?.message || 'Unable to fetch Solana balance via Devnet RPC',
+    });
   }
 });
 
@@ -231,14 +329,12 @@ app.post('/api/bounties', async (req, res) => {
 
     let verifiedFundingTx: string | null = null;
     if (funding_tx && typeof funding_tx === 'string' && funding_tx.trim()) {
-      const rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
-      const connection = new Connection(rpcUrl, 'confirmed');
-      const tx = await connection
-        .getTransaction(funding_tx.trim(), {
+      const tx = await withSolanaRpc((connection) =>
+        connection.getTransaction(funding_tx.trim(), {
           commitment: 'confirmed',
           maxSupportedTransactionVersion: 0,
         })
-        .catch(() => null);
+      ).catch(() => null);
       if (!tx) {
         return res.status(400).json({
           error: 'Provided funding_tx signature could not be confirmed on Solana Devnet.',
@@ -247,20 +343,16 @@ app.post('/api/bounties', async (req, res) => {
       verifiedFundingTx = funding_tx.trim();
     }
 
-    const { data, error } = await supabase
-      .from('bounties')
-      .insert({
-        title,
-        description,
-        required_keywords: Array.isArray(required_keywords) ? required_keywords : [],
-        acceptance_criteria: Array.isArray(acceptance_criteria) ? acceptance_criteria : [],
-        reward_sol: Number(reward_sol) || 0.1,
-        client_wallet,
-        funding_tx: verifiedFundingTx,
-        persistence_window_seconds: Number(persistence_window_seconds) || 15,
-      })
-      .select()
-      .single();
+    const { data, error } = await insertBountyResilient({
+      title,
+      description,
+      required_keywords: Array.isArray(required_keywords) ? required_keywords : [],
+      acceptance_criteria: Array.isArray(acceptance_criteria) ? acceptance_criteria : [],
+      reward_sol: Number(reward_sol) || 0.1,
+      client_wallet,
+      funding_tx: verifiedFundingTx,
+      persistence_window_seconds: Number(persistence_window_seconds) || 15,
+    });
 
     if (error) return res.status(500).json({ error: error.message });
     res.status(201).json({ ...data, submissions: [] });
@@ -278,14 +370,21 @@ async function executeVerificationPipeline(params: {
   deliverableUrl: string;
 }) {
   const { bounty, workerWallet, deliverableUrl } = params;
+  console.info(`[verify] start bounty=${bounty.id} url=${deliverableUrl}`);
+
   const { markdown, html } = await scrapeLiveUrl(deliverableUrl);
   const stage1 = runStage1Guard(markdown, html, bounty.required_keywords || []);
+  console.info(
+    `[verify] stage1 blocked=${stage1.security.blocked} passed=${stage1.stage1Passed} missing=${stage1.missingKeywords.join(',')}`
+  );
+
   const fingerprint = computeContentFingerprint(markdown, html);
   const cloaking = await checkAntiCloaking(
     deliverableUrl,
     bounty.required_keywords || [],
     fingerprint.wordCount
   );
+  console.info(`[verify] anti-cloak detected=${cloaking.cloakingDetected} detail="${cloaking.detail}"`);
 
   // FAIL-CLOSED 1: 5-Layer Security Guard caught prompt injection
   if (stage1.security.blocked) {
@@ -400,11 +499,13 @@ async function executeVerificationPipeline(params: {
 
   // STAGE 2: Quarantined Gemini Fact-Checker (sanitized visible text only)
   const sanitized = sanitizeVisibleContent(markdown, html);
+  const requiredKw = Array.isArray(bounty.required_keywords) ? bounty.required_keywords : [];
   const stage2 = await runStage2Agent(
     bounty.title,
     bounty.description,
     Array.isArray(bounty.acceptance_criteria) ? bounty.acceptance_criteria : [],
-    sanitized
+    sanitized,
+    requiredKw
   );
 
   // DETERMINISTIC POLICY ENGINE (Outside LLM)
@@ -415,6 +516,7 @@ async function executeVerificationPipeline(params: {
     injectionSuspectedByModel: stage2.injectionSuspectedByModel,
     criteriaResults: stage2.criteriaResults,
   });
+  console.info(`[verify] policy authorized=${policy.authorized} reason="${policy.reason}"`);
 
   const finalStatus = policy.authorized ? 'tranche1_paid' : 'rejected';
   const auditHash = computeAuditHash({
@@ -437,6 +539,7 @@ async function executeVerificationPipeline(params: {
     const halfReward = Number(bounty.reward_sol) / 2;
     const memo = `GhostProof|v2|bounty:${String(bounty.id).slice(0, 8)}|tranche:1|hash:${auditHash.slice(0, 16)}|status:VERIFIED`;
     tranche1Tx = await releaseSolanaTranche(workerWallet, halfReward, memo);
+    console.info(`[verify] solana-tranche1 tx=${tranche1Tx} sol=${halfReward}`);
     voiceText = `Verdict approved. ${passedCount} of ${totalCount} acceptance criteria passed. ${stage2.summary} Tranche one of ${halfReward} SOL has been released on Solana Devnet with audit hash ${auditHash.slice(0, 8)}.`;
   }
 
@@ -467,6 +570,7 @@ async function executeVerificationPipeline(params: {
 
 // 3. Submit deliverable -> Idempotency -> Pubkey check -> 5-Layer Guard -> Policy Engine -> Tranche 1
 app.post('/api/submissions/verify', async (req, res) => {
+  let idempotencyKey = '';
   try {
     const { bounty_id, worker_wallet, deliverable_url } = req.body;
 
@@ -481,7 +585,7 @@ app.post('/api/submissions/verify', async (req, res) => {
       });
     }
 
-    const idempotencyKey = `${bounty_id}::${String(deliverable_url || '').trim()}`;
+    idempotencyKey = `${bounty_id}::${String(deliverable_url || '').trim()}`;
     const lastHit = recentVerifyLocks.get(idempotencyKey);
     if (lastHit && Date.now() - lastHit < 10_000) {
       return res.status(409).json({
@@ -504,18 +608,18 @@ app.post('/api/submissions/verify', async (req, res) => {
       deliverableUrl: String(deliverable_url).trim(),
     });
 
-    const { data: saved, error: sErr } = await supabase
-      .from('submissions')
-      .insert({
-        bounty_id,
-        worker_wallet: worker_wallet.trim(),
-        deliverable_url: String(deliverable_url).trim(),
-        ...outcome,
-      })
-      .select()
-      .single();
+    const { data: saved, error: sErr } = await insertSubmissionResilient({
+      bounty_id,
+      worker_wallet: worker_wallet.trim(),
+      deliverable_url: String(deliverable_url).trim(),
+      ...outcome,
+    });
 
-    if (sErr) return res.status(500).json({ error: sErr.message });
+    if (sErr) {
+      console.error('[verify] supabase-save failed:', sErr.message);
+      return res.status(500).json({ error: sErr.message });
+    }
+    console.info(`[verify] supabase-save id=${saved?.id} status=${outcome.status}`);
 
     if (outcome.status === 'tranche1_paid') {
       await supabase.from('bounties').update({ status: 'tranche1_paid' }).eq('id', bounty_id);
@@ -523,6 +627,13 @@ app.post('/api/submissions/verify', async (req, res) => {
 
     res.json(saved);
   } catch (err: any) {
+    if (err instanceof ServiceUnavailableError) {
+      recentVerifyLocks.delete(idempotencyKey);
+      return res.status(503).json({
+        error: err.message,
+        retryable: true,
+      });
+    }
     res.status(500).json({ error: err.message || 'Verification failed' });
   }
 });
@@ -577,15 +688,12 @@ async function executePersistenceRecheck(submissionId: string) {
       similarity < 70 ||
       wordDropTooLarge
     ) {
-      await supabase
-        .from('submissions')
-        .update({
-          status: 'tranche1_paid',
-          recheck_content_hash: recheckFp.hash,
-          content_similarity: similarity,
-          cloaking_detected: cloaking.cloakingDetected,
-        })
-        .eq('id', sub.id);
+      await updateSubmissionResilient(sub.id, {
+        status: 'tranche1_paid',
+        recheck_content_hash: recheckFp.hash,
+        content_similarity: similarity,
+        cloaking_detected: cloaking.cloakingDetected,
+      });
 
       const failText = stage1.security.blocked
         ? `Persistence check failed security guard: ${stage1.security.evidence}. Tranche two stays locked.`
@@ -615,19 +723,14 @@ async function executePersistenceRecheck(submissionId: string) {
     const voiceText = `Persistence confirmed with ${similarity} percent content match. Tranche two, ${halfReward} SOL, has been released on Solana Devnet with on-chain memo proof. Milestone complete.`;
     const audioBase64 = await generateVoiceAudit(voiceText);
 
-    const { data: updated } = await supabase
-      .from('submissions')
-      .update({
-        status: 'completed',
-        tranche2_tx: tranche2Tx,
-        recheck_content_hash: recheckFp.hash,
-        content_similarity: similarity,
-        cloaking_detected: false,
-        audio_base64: audioBase64,
-      })
-      .eq('id', sub.id)
-      .select()
-      .single();
+    const { data: updated } = await updateSubmissionResilient(sub.id, {
+      status: 'completed',
+      tranche2_tx: tranche2Tx,
+      recheck_content_hash: recheckFp.hash,
+      content_similarity: similarity,
+      cloaking_detected: false,
+      audio_base64: audioBase64,
+    });
 
     await supabase.from('bounties').update({ status: 'completed' }).eq('id', sub.bounty_id);
 
@@ -735,27 +838,29 @@ app.post('/api/submissions/:id/appeal', async (req, res) => {
       return res.status(400).json({ error: 'Only rejected submissions can be appealed.' });
     }
 
-    await supabase
-      .from('submissions')
-      .update({ appeal_reason: appeal_reason.trim(), appeal_status: 'reviewing' })
-      .eq('id', sub.id);
-
-    const outcome = await executeVerificationPipeline({
-      bounty: sub.bounties,
-      workerWallet: sub.worker_wallet,
-      deliverableUrl: sub.deliverable_url,
+    const previousAppealStatus = sub.appeal_status ?? null;
+    await updateSubmissionResilient(sub.id, {
+      appeal_reason: appeal_reason.trim(),
+      appeal_status: 'reviewing',
     });
 
-    const { data: updated, error: uErr } = await supabase
-      .from('submissions')
-      .update({
-        ...outcome,
-        appeal_reason: appeal_reason.trim(),
-        appeal_status: 'resolved',
-      })
-      .eq('id', sub.id)
-      .select()
-      .single();
+    let outcome;
+    try {
+      outcome = await executeVerificationPipeline({
+        bounty: sub.bounties,
+        workerWallet: sub.worker_wallet,
+        deliverableUrl: sub.deliverable_url,
+      });
+    } catch (pipelineErr) {
+      await updateSubmissionResilient(sub.id, { appeal_status: previousAppealStatus });
+      throw pipelineErr;
+    }
+
+    const { data: updated, error: uErr } = await updateSubmissionResilient(sub.id, {
+      ...outcome,
+      appeal_reason: appeal_reason.trim(),
+      appeal_status: 'resolved',
+    });
 
     if (uErr) return res.status(500).json({ error: uErr.message });
 
@@ -765,6 +870,12 @@ app.post('/api/submissions/:id/appeal', async (req, res) => {
 
     res.json(updated);
   } catch (err: any) {
+    if (err instanceof ServiceUnavailableError) {
+      return res.status(503).json({
+        error: err.message,
+        retryable: true,
+      });
+    }
     res.status(500).json({ error: err.message || 'Appeal re-audit failed' });
   }
 });
