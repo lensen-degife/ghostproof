@@ -130,7 +130,7 @@ export function VerdictPlayer({
                 {label}
               </span>
               <span className="hidden sm:inline-flex rounded-full bg-[#4F7CFF]/15 px-2 py-0.5 text-[10px] font-semibold text-[#7BA0FF]">
-                {audioUrl ? 'Backend Audio' : 'Voice Synth'} · {voiceSettings.speed.toFixed(1)}x
+                {audioUrl ? 'ElevenLabs Audio' : 'Web Speech Fallback'} · {voiceSettings.speed.toFixed(1)}x
               </span>
             </div>
 

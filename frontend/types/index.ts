@@ -11,7 +11,7 @@ export type EscrowStatus =
   | 'disputed'
   | 'failed';
 
-export type CurrencyCode = 'USDC' | 'USDT' | 'SOL' | 'ETH' | 'EURC';
+export type CurrencyCode = 'SOL' | 'USDC';
 
 export type VerificationMethod = 'url' | 'repo' | 'file' | 'api';
 
@@ -38,7 +38,6 @@ export interface Deliverable {
   apiEndpoint?: string;
   fileNames?: string[];
   notes: string;
-  screenshotPreview?: string;
   extractedQuotes: string[];
   httpStatus?: number;
   responseLatencyMs?: number;
@@ -66,7 +65,7 @@ export interface Verdict {
   escrowId: string;
   escrowTitle: string;
   decision: VerdictDecision;
-  confidenceScore: number; // 0 - 100
+  confidenceScore: number;
   failClosedTriggered: boolean;
   summary: string;
   reasoning: string;
@@ -88,7 +87,7 @@ export interface PersistenceSample {
 }
 
 export interface PersistenceCheck {
-  id: string;
+  id: string; // submission ID in Supabase for POST /api/submissions/:id/recheck
   escrowId: string;
   escrowTitle: string;
   deliverableUrl: string;
@@ -102,7 +101,26 @@ export interface PersistenceCheck {
   nextCheckAt: string;
   endsAt: string;
   status: 'monitoring' | 'passed' | 'degraded' | 'failed_locked';
+  tranche2Tx?: string | null;
   history: PersistenceSample[];
+}
+
+export interface SubmissionRecord {
+  id: string;
+  bountyId: string;
+  workerWallet: string;
+  deliverableUrl: string;
+  status: string;
+  injectionDetected: boolean;
+  injectionEvidence?: string | null;
+  stage1Passed: boolean;
+  stage2Summary?: string | null;
+  evidenceQuotes: string[];
+  audioBase64?: string | null;
+  tranche1Tx?: string | null;
+  tranche2Tx?: string | null;
+  recheckAvailableAt?: string | null;
+  createdAt: string;
 }
 
 export interface Escrow {
@@ -114,13 +132,11 @@ export interface Escrow {
   clientWallet: string;
   freelancerName: string;
   freelancerWallet: string;
-  freelancerEmail?: string;
   amount: number;
   currency: CurrencyCode;
-  usdEquivalent: number;
   status: EscrowStatus;
-  releaseSplitFirst: number; // e.g. 50 (%)
-  releaseSplitSecond: number; // e.g. 50 (%)
+  releaseSplitFirst: number;
+  releaseSplitSecond: number;
   releasedAmount: number;
   lockedAmount: number;
   persistencePeriodHours: number;
@@ -128,6 +144,7 @@ export interface Escrow {
   verificationTarget: string;
   requiredKeywords: string[];
   milestones: Milestone[];
+  submissions: SubmissionRecord[];
   deliverable?: Deliverable | null;
   verdict?: Verdict | null;
   sparkline: number[];
@@ -136,6 +153,7 @@ export interface Escrow {
   updatedAt: string;
   tranche1Tx?: string | null;
   tranche2Tx?: string | null;
+  recheckAvailableAt?: string | null;
   cardTheme?: 'blue' | 'amber' | 'rose' | 'emerald';
 }
 
@@ -144,15 +162,12 @@ export interface Transaction {
   hash: string;
   escrowId?: string;
   escrowTitle?: string;
-  type: 'deposit' | 'lock' | 'tranche_1' | 'tranche_2' | 'withdraw' | 'cross_border' | 'refund';
+  type: 'lock' | 'tranche_1' | 'tranche_2';
   amount: number;
   currency: CurrencyCode;
-  usdValue: number;
-  feeUsd: number;
   fromAddress: string;
   toAddress: string;
-  destinationCountry?: string;
-  settlementTimeSec: number;
+  network: string;
   status: 'confirmed' | 'pending' | 'failed';
   createdAt: string;
   explorerUrl: string;
@@ -216,21 +231,11 @@ export interface VoiceSettings {
   autoPlayVerdicts: boolean;
 }
 
-export interface ApiKeyItem {
-  id: string;
-  name: string;
-  prefix: string;
-  createdAt: string;
-  lastUsedAt: string;
-  scopes: string[];
-}
-
 export interface User {
   id: string;
   name: string;
   email: string;
   role: UserRole;
-  avatarUrl?: string;
   walletAddress: string;
   country: string;
   language: 'en' | 'es' | 'fr' | 'de';
@@ -242,17 +247,14 @@ export interface User {
     securityFlags: boolean;
     emailDigest: boolean;
   };
-  apiKeys: ApiKeyItem[];
 }
 
 export interface WalletBalance {
   currency: CurrencyCode;
   name: string;
   balance: number;
-  usdValue: number;
   lockedInEscrow: number;
   available: number;
-  deltaPercent: number;
   accentColor: string;
   sparkline: number[];
 }
@@ -260,29 +262,14 @@ export interface WalletBalance {
 export interface CreateEscrowInput {
   title: string;
   description: string;
-  counterpartyWallet: string;
-  counterpartyEmail?: string;
-  amount: number;
-  currency: CurrencyCode;
-  releaseSplitFirst: number;
-  persistencePeriodHours: number;
-  verificationMethod: VerificationMethod;
-  verificationTarget: string;
+  clientWallet: string;
+  rewardSol: number;
   requiredKeywords: string[];
-  milestones: Array<{
-    title: string;
-    description: string;
-    percentage: number;
-    dueDate: string;
-  }>;
 }
 
 export interface SubmitDeliverableInput {
-  escrowId: string;
-  type: VerificationMethod;
-  liveUrl?: string;
-  repoUrl?: string;
-  apiEndpoint?: string;
-  fileNames?: string[];
-  notes: string;
+  bountyId: string;
+  workerWallet: string;
+  deliverableUrl: string;
+  notes?: string;
 }

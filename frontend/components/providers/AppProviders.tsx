@@ -1,11 +1,10 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { WagmiProvider } from 'wagmi';
-import { RainbowKitProvider, darkTheme, lightTheme } from '@rainbow-me/rainbowkit';
+import { PollarProvider } from '@pollar/react';
+import '@pollar/react/styles.css';
 import { Toaster } from 'sonner';
-import { wagmiConfig } from '@/lib/wagmi';
 import type { UserRole, VoiceSettings } from '@/types';
 
 export type ThemeMode = 'dark' | 'light';
@@ -34,10 +33,10 @@ const AppStateContext = createContext<AppContextValue | null>(null);
 
 const DEFAULT_VOICE: VoiceSettings = {
   enabled: true,
-  voiceId: 'aria-referee',
-  voiceLabel: 'Aria — Authoritative Referee',
+  voiceId: 'elevenlabs-aria',
+  voiceLabel: 'ElevenLabs Referee Voice',
   speed: 1.0,
-  autoPlayVerdicts: false,
+  autoPlayVerdicts: true,
 };
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
@@ -46,7 +45,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 25_000,
+            staleTime: 15_000,
             refetchOnWindowFocus: false,
           },
         },
@@ -108,24 +107,6 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     localStorage.setItem('gp_voice', JSON.stringify(next));
   };
 
-  const rkTheme = useMemo(
-    () =>
-      theme === 'dark'
-        ? darkTheme({
-            accentColor: '#4F7CFF',
-            accentColorForeground: '#FFFFFF',
-            borderRadius: 'large',
-            overlayBlur: 'small',
-          })
-        : lightTheme({
-            accentColor: '#4F7CFF',
-            accentColorForeground: '#FFFFFF',
-            borderRadius: 'large',
-            overlayBlur: 'small',
-          }),
-    [theme]
-  );
-
   const value: AppContextValue = {
     theme,
     toggleTheme,
@@ -146,27 +127,27 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <WagmiProvider config={wagmiConfig}>
+    <PollarProvider
+      client={{ apiKey: process.env.NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY || '' }}
+    >
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider theme={rkTheme}>
-          <AppStateContext.Provider value={value}>
-            {children}
-            <Toaster
-              theme={theme}
-              position="bottom-right"
-              toastOptions={{
-                style: {
-                  background: theme === 'dark' ? '#171936' : '#FFFFFF',
-                  border: '1px solid rgba(79, 124, 255, 0.25)',
-                  color: theme === 'dark' ? '#F8FAFC' : '#0F172A',
-                  borderRadius: '14px',
-                },
-              }}
-            />
-          </AppStateContext.Provider>
-        </RainbowKitProvider>
+        <AppStateContext.Provider value={value}>
+          {children}
+          <Toaster
+            theme={theme}
+            position="bottom-right"
+            toastOptions={{
+              style: {
+                background: theme === 'dark' ? '#171936' : '#FFFFFF',
+                border: '1px solid rgba(79, 124, 255, 0.25)',
+                color: theme === 'dark' ? '#F8FAFC' : '#0F172A',
+                borderRadius: '14px',
+              },
+            }}
+          />
+        </AppStateContext.Provider>
       </QueryClientProvider>
-    </WagmiProvider>
+    </PollarProvider>
   );
 }
 

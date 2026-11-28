@@ -7,6 +7,7 @@ import type { CreateEscrowInput, SubmitDeliverableInput } from '@/types';
 export const ESCROW_KEYS = {
   all: ['escrows'] as const,
   detail: (id: string) => ['escrows', id] as const,
+  stats: ['stats'] as const,
 };
 
 export function useEscrows() {
@@ -24,38 +25,38 @@ export function useEscrow(id: string) {
   });
 }
 
+export function useStats() {
+  return useQuery({
+    queryKey: ESCROW_KEYS.stats,
+    queryFn: () => api.getStats(),
+  });
+}
+
 export function useCreateEscrow() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateEscrowInput) => api.createEscrow(input),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ESCROW_KEYS.all });
+      qc.invalidateQueries({ queryKey: ESCROW_KEYS.stats });
       qc.invalidateQueries({ queryKey: ['audit'] });
     },
   });
 }
 
-export function useSubmitDeliverable() {
+export function useSubmitAndVerify() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: SubmitDeliverableInput) => api.submitDeliverable(input),
-    onSuccess: (updated) => {
+    mutationFn: (input: SubmitDeliverableInput) => api.submitAndVerify(input),
+    onSuccess: (sub) => {
       qc.invalidateQueries({ queryKey: ESCROW_KEYS.all });
-      qc.invalidateQueries({ queryKey: ESCROW_KEYS.detail(updated.id) });
-      qc.invalidateQueries({ queryKey: ['audit'] });
-    },
-  });
-}
-
-export function useReleaseTranche() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (escrowId: string) => api.releaseTranche(escrowId),
-    onSuccess: (updated) => {
-      qc.invalidateQueries({ queryKey: ESCROW_KEYS.all });
-      qc.invalidateQueries({ queryKey: ESCROW_KEYS.detail(updated.id) });
+      qc.invalidateQueries({ queryKey: ESCROW_KEYS.detail(sub.bountyId) });
+      qc.invalidateQueries({ queryKey: ESCROW_KEYS.stats });
+      qc.invalidateQueries({ queryKey: ['persistence'] });
       qc.invalidateQueries({ queryKey: ['transactions'] });
       qc.invalidateQueries({ queryKey: ['audit'] });
+      qc.invalidateQueries({ queryKey: ['disputes'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 }

@@ -17,15 +17,11 @@ import type { Escrow, EscrowStatus } from '@/types';
 
 const STATUS_OPTIONS: Array<{ value: 'all' | EscrowStatus; label: string }> = [
   { value: 'all', label: 'All Statuses' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'locked', label: 'Locked' },
-  { value: 'submitted', label: 'Submitted' },
-  { value: 'verifying', label: 'Verifying' },
-  { value: 'partially_released', label: 'Partially Released' },
-  { value: 'persistence_check', label: 'Persistence Check' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'disputed', label: 'Disputed' },
-  { value: 'failed', label: 'Failed' },
+  { value: 'locked', label: 'Locked (Open)' },
+  { value: 'persistence_check', label: 'Persistence Check (50% Paid)' },
+  { value: 'completed', label: 'Completed (100% Paid)' },
+  { value: 'disputed', label: 'Blocked (Injection)' },
+  { value: 'failed', label: 'Rejected' },
 ];
 
 function EscrowsContent() {
@@ -47,7 +43,7 @@ function EscrowsContent() {
         !q ||
         item.title.toLowerCase().includes(q) ||
         item.code.toLowerCase().includes(q) ||
-        item.freelancerName.toLowerCase().includes(q) ||
+        item.clientWallet.toLowerCase().includes(q) ||
         item.freelancerWallet.toLowerCase().includes(q);
       return matchesStatus && matchesQ;
     });
@@ -56,42 +52,43 @@ function EscrowsContent() {
   const columns: Column<Escrow>[] = [
     {
       key: 'title',
-      header: 'Escrow Contract',
+      header: 'Solana Escrow Bounty',
       render: (row) => (
         <div>
           <p className="font-semibold text-[var(--text-primary)]">{row.title}</p>
           <p className="text-xs text-[var(--text-muted)]">
-            {row.code} · {row.verificationMethod.toUpperCase()} Check
+            {row.code} · Keywords: {row.requiredKeywords.join(', ') || 'none'}
           </p>
         </div>
       ),
     },
     {
       key: 'counterparty',
-      header: 'Freelancer',
-      render: (row) => (
-        <div className="flex items-center gap-1.5">
-          <div>
-            <p className="text-xs font-medium">{row.freelancerName}</p>
-            <p className="text-[11px] font-mono text-[var(--text-muted)]">
-              {truncateAddress(row.freelancerWallet)}
-            </p>
+      header: 'Worker / Client Wallet',
+      render: (row) => {
+        const targetAddr = row.freelancerWallet || row.clientWallet;
+        return (
+          <div className="flex items-center gap-1.5">
+            <div>
+              <p className="text-xs font-medium">
+                {row.freelancerWallet ? 'Worker' : 'Client Vault'}
+              </p>
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">
+                {truncateAddress(targetAddr)}
+              </p>
+            </div>
+            <CopyButton value={targetAddr} label="Copied Solana address" />
           </div>
-          <CopyButton value={row.freelancerWallet} label="Copied wallet address" />
-        </div>
-      ),
+        );
+      },
     },
     {
       key: 'amount',
-      header: 'Amount / Split',
+      header: 'Reward / Split',
       render: (row) => (
         <div>
-          <p className="font-bold tabular-nums">
-            {row.amount.toLocaleString()} {row.currency}
-          </p>
-          <p className="text-[11px] text-[var(--text-muted)]">
-            {row.releaseSplitFirst}/{row.releaseSplitSecond} · {row.persistencePeriodHours}h SLA
-          </p>
+          <p className="font-bold tabular-nums">{row.amount} SOL</p>
+          <p className="text-[11px] text-[var(--text-muted)]">50/50 · Solana Devnet</p>
         </div>
       ),
     },
@@ -114,8 +111,8 @@ function EscrowsContent() {
 
   return (
     <AppShell
-      title="Escrows"
-      subtitle="Inspect all active, verifying, persistence-monitored, and settled escrow vaults."
+      title="Solana Escrows"
+      subtitle="Live bounties and verification vaults stored in Supabase and settled on Solana Devnet."
       actions={
         <Link
           href="/escrows/new"
@@ -126,7 +123,6 @@ function EscrowsContent() {
         </Link>
       }
     >
-      {/* Filters Toolbar */}
       <div className="gp-panel p-4 mb-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
@@ -134,7 +130,7 @@ function EscrowsContent() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter by code, title, freelancer, or wallet..."
+            placeholder="Filter by code, title, or Solana address..."
             className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#4F7CFF]"
           />
         </div>
@@ -190,7 +186,7 @@ function EscrowsContent() {
           onRetry={() => refetch()}
           onRowClick={(r) => router.push(`/escrows/${r.id}`)}
           emptyTitle="No matching escrows"
-          emptyDescription="No escrows match your active filter. Create a new escrow or reset filters."
+          emptyDescription="No live bounties match your filter. Create a new Solana escrow to get started."
         />
       ) : isLoading ? (
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -212,8 +208,8 @@ function EscrowsContent() {
               <GlassCard
                 badgeLabel={escrow.code}
                 title={escrow.title}
-                subtitle={truncateAddress(escrow.freelancerWallet)}
-                footerRight={`${escrow.amount.toLocaleString()} ${escrow.currency}`}
+                subtitle={truncateAddress(escrow.freelancerWallet || escrow.clientWallet)}
+                footerRight={`${escrow.amount} SOL`}
                 theme={resolveGlassTheme(idx, escrow.cardTheme)}
                 onClick={() => router.push(`/escrows/${escrow.id}`)}
               />

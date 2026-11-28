@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Area,
@@ -10,14 +11,32 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Clock, ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Clock, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
 import { StatCard } from '@/components/ui/StatCard';
 import { CardSkeleton } from '@/components/ui/Skeleton';
-import { ErrorState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState } from '@/components/ui/EmptyState';
 import { usePersistence, useTriggerRecheck } from '@/hooks/usePersistence';
-import { formatRelativeTime, getErrorMessage } from '@/lib/utils';
+import { formatSol, getErrorMessage, solanaExplorerTxUrl, truncateAddress } from '@/lib/utils';
+
+function CountdownText({ targetIso }: { targetIso: string }) {
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setNow(Date.now()));
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearInterval(id);
+    };
+  }, []);
+
+  if (now === null) return <span className="text-[var(--text-muted)]">Checking timer...</span>;
+  const remainingSec = Math.max(0, Math.ceil((new Date(targetIso).getTime() - now) / 1000));
+  if (remainingSec === 0) return <span className="text-emerald-400 font-semibold">Ready for Re-Check</span>;
+  return <span className="tabular-nums font-semibold text-amber-400">Re-check ready in {remainingSec}s</span>;
+}
 
 export default function PersistencePage() {
   const { data: items, isLoading, error, refetch } = usePersistence();
@@ -25,49 +44,46 @@ export default function PersistencePage() {
 
   const monitoringCount = items?.filter((i) => i.status === 'monitoring').length ?? 0;
   const totalLockedTranche2 = items?.reduce((a, b) => a + b.lockedTranche2Amount, 0) ?? 0;
-  const avgUptime =
-    items && items.length
-      ? (items.reduce((a, b) => a + b.uptimePercent, 0) / items.length).toFixed(1)
-      : '99.0';
+  const passedCount = items?.filter((i) => i.status === 'passed').length ?? 0;
 
-  const handleRecheck = async (id: string, title: string) => {
+  const handleRecheck = async (submissionId: string, title: string) => {
     try {
-      const updated = await recheck.mutateAsync(id);
+      const updated = await recheck.mutateAsync(submissionId);
       toast.success(
-        updated.status === 'passed'
-          ? `${title}: All checks passed! Tranche 2 unlocked.`
-          : `Probe #${updated.checksCompleted}/${updated.checksTotal} succeeded for ${title}`
+        `${title}: Persistence confirmed! Tranche 2 unlocked on Solana Devnet (${truncateAddress(
+          updated.tranche2Tx || ''
+        )}).`
       );
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Re-check failed'));
+      toast.error(getErrorMessage(err, 'Persistence re-check failed'));
     }
   };
 
   return (
     <AppShell
       title="Persistence Monitor"
-      subtitle="Continuous uptime & content-hash re-checks protecting locked Tranche 2 payouts against post-delivery ghosting."
+      subtitle="Two-step anti-ghosting monitor: run a fresh Firecrawl scrape to unlock the locked 50% Tranche 2 SOL payout."
     >
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <StatCard
-          label="Active Monitors"
+          label="Awaiting Tranche 2 Re-Check"
           value={`${monitoringCount}`}
-          subLabel="Scheduled Probes"
-          subValue="Every 3 hours"
+          subLabel="Demo SLA Window"
+          subValue="15s live countdown"
           accentColor="#4F7CFF"
         />
         <StatCard
-          label="Tranche 2 Funds Protected"
-          value={`$${totalLockedTranche2.toLocaleString()}`}
-          subLabel="Pending Persistence"
-          subValue="Released on SLA pass"
+          label="Tranche 2 SOL Protected"
+          value={formatSol(totalLockedTranche2)}
+          subLabel="Escrow Vault"
+          subValue="Solana Devnet"
           accentColor="#F59E0B"
         />
         <StatCard
-          label="Fleet Avg Uptime"
-          value={`${avgUptime}%`}
-          subLabel="Hash Integrity"
-          subValue="Zero silent edits"
+          label="Persistence Completed"
+          value={`${passedCount}`}
+          subLabel="Memo Attested"
+          subValue="100% Released"
           accentColor="#22C55E"
         />
       </section>
@@ -79,12 +95,25 @@ export default function PersistencePage() {
         </div>
       ) : error ? (
         <ErrorState message={(error as Error).message} onRetry={() => refetch()} />
+      ) : !items?.length ? (
+        <EmptyState
+          title="No submissions awaiting persistence re-check"
+          description="Submit and verify a deliverable first so Tranche 1 (50%) pays out and Tranche 2 enters persistence monitoring."
+          icon={ShieldCheck}
+          action={
+            <Link
+              href="/submit"
+              className="gp-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold"
+            >
+              Submit Deliverable
+            </Link>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {items?.map((item) => {
-            const isFailed = item.status === 'failed_locked';
+          {items.map((item) => {
             const isPassed = item.status === 'passed';
-            const strokeColor = isFailed ? '#EF4444' : isPassed ? '#22C55E' : '#4F7CFF';
+            const strokeColor = isPassed ? '#22C55E' : '#4F7CFF';
 
             return (
               <div key={item.id} className="gp-panel p-5 sm:p-6 space-y-4">
@@ -109,23 +138,16 @@ export default function PersistencePage() {
 
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-semibold border ${
-                      isFailed
-                        ? 'bg-red-500/15 text-red-400 border-red-500/30'
-                        : isPassed
-                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                          : 'bg-[#4F7CFF]/15 text-[#7BA0FF] border-[#4F7CFF]/35'
+                      isPassed
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        : 'bg-[#4F7CFF]/15 text-[#7BA0FF] border-[#4F7CFF]/35'
                     }`}
                   >
-                    {isFailed
-                      ? 'Offline — Tranche 2 Locked'
-                      : isPassed
-                        ? 'SLA Passed — Released'
-                        : 'Monitoring Active'}
+                    {isPassed ? 'Tranche 2 Released' : 'Awaiting Re-Check (50% Locked)'}
                   </span>
                 </div>
 
-                {/* Uptime Chart */}
-                <div className="h-40 w-full gp-panel-elevated p-3">
+                <div className="h-36 w-full gp-panel-elevated p-3">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={item.history}>
                       <defs>
@@ -169,8 +191,10 @@ export default function PersistencePage() {
 
                 <div className="grid grid-cols-3 gap-3 text-xs">
                   <div className="gp-panel-elevated p-3">
-                    <p className="text-[11px] text-[var(--text-muted)]">Uptime</p>
-                    <p className="font-bold text-sm tabular-nums mt-0.5">{item.uptimePercent}%</p>
+                    <p className="text-[11px] text-[var(--text-muted)]">Worker</p>
+                    <p className="font-mono text-xs mt-0.5 truncate">
+                      {truncateAddress(item.freelancerWallet)}
+                    </p>
                   </div>
                   <div className="gp-panel-elevated p-3">
                     <p className="text-[11px] text-[var(--text-muted)]">Probes</p>
@@ -181,21 +205,31 @@ export default function PersistencePage() {
                   <div className="gp-panel-elevated p-3">
                     <p className="text-[11px] text-[var(--text-muted)]">Tranche 2 Locked</p>
                     <p className="font-bold text-sm tabular-nums text-amber-400 mt-0.5">
-                      {item.lockedTranche2Amount.toLocaleString()} {item.currency}
+                      {item.lockedTranche2Amount} SOL
                     </p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
                   <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    {isFailed ? (
-                      <ShieldAlert className="h-3.5 w-3.5 text-red-400" />
+                    <Clock className="h-3.5 w-3.5 text-[#7BA0FF]" />
+                    {isPassed ? (
+                      item.tranche2Tx ? (
+                        <a
+                          href={solanaExplorerTxUrl(item.tranche2Tx)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-emerald-400 hover:underline"
+                        >
+                          Tx: {truncateAddress(item.tranche2Tx)}
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        'Settled on Solana Devnet'
+                      )
                     ) : (
-                      <Clock className="h-3.5 w-3.5 text-[#7BA0FF]" />
+                      <CountdownText targetIso={item.nextCheckAt} />
                     )}
-                    {isPassed
-                      ? 'Completed & settled'
-                      : `Next probe ${formatRelativeTime(item.nextCheckAt)}`}
                   </span>
 
                   {!isPassed && (
@@ -203,10 +237,10 @@ export default function PersistencePage() {
                       type="button"
                       onClick={() => handleRecheck(item.id, item.escrowTitle)}
                       disabled={recheck.isPending}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#4F7CFF]/35 bg-[#4F7CFF]/15 px-3 py-1.5 text-xs font-semibold text-[#7BA0FF] hover:bg-[#4F7CFF]/25 transition-colors"
+                      className="gp-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${recheck.isPending ? 'animate-spin' : ''}`} />
-                      Run Live Probe Now
+                      {recheck.isPending ? 'Re-Checking...' : 'Run Persistence Re-Check (Unlock 50%)'}
                     </button>
                   )}
                 </div>

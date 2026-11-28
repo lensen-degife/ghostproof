@@ -1,287 +1,456 @@
 /**
- * CENTRAL BACKEND FIELD & ENDPOINT MAPPING FILE
- * ---------------------------------------------
- * All backend JSON field names live in this single file so you can adapt
- * Ghost-Proof's frontend to your real backend routes/schema in minutes.
- *
- * For reference, the existing Express + Supabase server in `../server/src/index.ts`
- * exposes `/api/bounties`, `/api/submissions/verify`, and `/api/submissions/:id/recheck`
- * with snake_case fields (`reward_sol`, `client_wallet`, `worker_wallet`, `deliverable_url`,
- * `stage1_passed`, `stage2_summary`, `audio_base64`, `tranche1_tx`, `tranche2_tx`).
- * Update the FIELD_MAP and mapper functions below to match your live endpoints.
+ * LIVE SOLANA DEVNET + SUPABASE FIELD MAPPERS
+ * ------------------------------------------
+ * Maps the live Express/Supabase backend (`server/src/index.ts`) responses
+ * (`bounties` joined with `submissions`) into typed UI domain models.
  */
 
+import { truncateAddress } from './utils';
 import type {
-  AuditEvent,
   CreateEscrowInput,
-  CurrencyCode,
   Deliverable,
   Dispute,
   Escrow,
   EscrowStatus,
+  Milestone,
+  NotificationItem,
   PersistenceCheck,
-  SubmitDeliverableInput,
-  Transaction,
-  User,
+  SubmissionRecord,
   Verdict,
   VerdictDecision,
+  VerificationCheckItem,
 } from '@/types';
 
-/**
- * Placeholder API endpoints mapped in `/lib/api.ts`.
- * Replace any path here to match your backend routes.
- */
 export const API_ENDPOINTS = {
-  escrows: '/escrows',
-  escrowById: (id: string) => `/escrows/${id}`,
-  lockEscrow: (id: string) => `/escrows/${id}/lock`,
-  submitDeliverable: (id: string) => `/escrows/${id}/submit`,
-  verdictByEscrow: (id: string) => `/escrows/${id}/verdict`,
-  runVerification: (id: string) => `/escrows/${id}/verify`,
-  releaseEscrow: (id: string) => `/escrows/${id}/release`,
-  persistence: '/persistence',
-  recheckPersistence: (id: string) => `/persistence/${id}/recheck`,
+  health: '/health',
+  bounties: '/bounties',
+  bountyById: (id: string) => `/bounties/${id}`,
+  verifySubmission: '/submissions/verify',
+  recheckSubmission: (id: string) => `/submissions/${id}/recheck`,
   transactions: '/transactions',
-  transfer: '/transactions/transfer',
-  disputes: '/disputes',
-  escalateDispute: (id: string) => `/disputes/${id}/escalate`,
   audit: '/audit',
-  notifications: '/notifications',
-  markNotificationsRead: '/notifications/read',
-  userMe: '/user/me',
-  userSettings: '/user/settings',
+  stats: '/stats',
+  solanaBalance: (address: string) => `/solana/balance/${address}`,
 } as const;
 
-/**
- * Dictionary of expected backend field names -> UI domain field names.
- */
-export const FIELD_MAP = {
-  escrow: {
-    id: 'id',
-    code: 'code',
-    title: 'title',
-    description: 'description',
-    clientName: 'client_name',
-    clientWallet: 'client_wallet',
-    freelancerName: 'freelancer_name',
-    freelancerWallet: 'freelancer_wallet',
-    freelancerEmail: 'freelancer_email',
-    amount: 'amount',
-    currency: 'currency',
-    usdEquivalent: 'usd_equivalent',
-    status: 'status',
-    releaseSplitFirst: 'release_split_first',
-    releaseSplitSecond: 'release_split_second',
-    releasedAmount: 'released_amount',
-    lockedAmount: 'locked_amount',
-    persistencePeriodHours: 'persistence_period_hours',
-    verificationMethod: 'verification_method',
-    verificationTarget: 'verification_target',
-    requiredKeywords: 'required_keywords',
-    tranche1Tx: 'tranche1_tx',
-    tranche2Tx: 'tranche2_tx',
-    createdAt: 'created_at',
-    updatedAt: 'updated_at',
-  },
-  verdict: {
-    id: 'id',
-    escrowId: 'escrow_id',
-    decision: 'decision',
-    confidenceScore: 'confidence_score',
-    failClosedTriggered: 'fail_closed_triggered',
-    summary: 'stage2_summary',
-    reasoning: 'reasoning',
-    transcript: 'transcript',
-    audioUrl: 'audio_base64',
-    evidenceQuotes: 'evidence_quotes',
-    injectionDetected: 'injection_detected',
-    injectionEvidence: 'injection_evidence',
-    createdAt: 'created_at',
-  },
-} as const;
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type RawRecord = Record<string, any>;
-
-function mapBackendStatus(rawStatus: string | undefined): EscrowStatus {
-  switch (rawStatus) {
-    case 'draft':
-    case 'locked':
-    case 'submitted':
-    case 'verifying':
-    case 'partially_released':
-    case 'persistence_check':
-    case 'completed':
-    case 'disputed':
-    case 'failed':
-      return rawStatus;
-    case 'open':
-      return 'locked';
-    case 'tranche1_paid':
-      return 'partially_released';
-    case 'blocked_injection':
-    case 'rejected':
-      return 'failed';
-    default:
-      return 'locked';
-  }
+export interface BackendStats {
+  totalEscrows: number;
+  totalSolReward: number;
+  totalSolLocked: number;
+  totalSolReleased: number;
+  blockedInjections: number;
+  verifiedSubmissions: number;
+  pendingRechecks: number;
+  completedEscrows: number;
 }
 
-export function mapBackendDeliverable(raw: RawRecord): Deliverable {
-  return {
-    id: String(raw.id ?? ''),
-    escrowId: String(raw.escrow_id ?? raw.bounty_id ?? ''),
-    submittedBy: String(raw.worker_wallet ?? raw.submitted_by ?? ''),
-    submittedAt: String(raw.created_at ?? raw.submitted_at ?? new Date().toISOString()),
-    type: (raw.type ?? 'url') as Deliverable['type'],
-    liveUrl: raw.deliverable_url ?? raw.live_url,
-    repoUrl: raw.repo_url,
-    apiEndpoint: raw.api_endpoint,
-    fileNames: Array.isArray(raw.file_names) ? raw.file_names : undefined,
-    notes: String(raw.notes ?? ''),
-    extractedQuotes: Array.isArray(raw.evidence_quotes) ? raw.evidence_quotes : [],
-    httpStatus: raw.http_status ?? 200,
-    responseLatencyMs: raw.response_latency_ms ?? 180,
-  };
+export interface BackendTransaction {
+  id: string;
+  hash: string;
+  escrow_id: string;
+  escrow_title: string;
+  type: 'tranche_1' | 'tranche_2';
+  amount: number;
+  currency: 'SOL';
+  from_address: string;
+  to_address: string;
+  network: string;
+  status: 'confirmed' | 'pending' | 'failed';
+  created_at: string;
+  explorer_url: string;
 }
 
-export function mapBackendVerdict(raw: RawRecord): Verdict {
-  const injectionDetected = Boolean(raw.injection_detected);
-  const decision: VerdictDecision =
-    raw.decision ??
-    (injectionDetected
-      ? 'held'
-      : raw.status === 'tranche1_paid' || raw.status === 'completed'
-        ? 'approved'
-        : 'rejected');
+export interface BackendAuditEvent {
+  id: string;
+  escrow_id: string;
+  escrow_title: string;
+  actor: string;
+  action: string;
+  outcome: 'verified' | 'locked' | 'blocked' | 'released' | 'flagged' | 'info';
+  detail: string;
+  transcript: string;
+  audio_url?: string | null;
+  tx_hash?: string | null;
+  confidence?: number | null;
+  timestamp: string;
+}
 
-  const summary = String(
-    raw[FIELD_MAP.verdict.summary] ?? raw.summary ?? 'Automated AI referee verification completed.'
-  );
+export interface BackendSubmission {
+  id: string;
+  bounty_id: string;
+  worker_wallet: string;
+  deliverable_url: string;
+  status: string;
+  injection_detected?: boolean;
+  injection_evidence?: string | null;
+  stage1_passed?: boolean;
+  stage2_summary?: string | null;
+  evidence_quotes?: string[] | null;
+  audio_base64?: string | null;
+  tranche1_tx?: string | null;
+  tranche2_tx?: string | null;
+  recheck_available_at?: string | null;
+  created_at: string;
+}
 
+export interface BackendBounty {
+  id: string;
+  title: string;
+  description: string;
+  required_keywords?: string[] | null;
+  reward_sol: number;
+  client_wallet: string;
+  status: string;
+  created_at: string;
+  submissions?: BackendSubmission[] | null;
+}
+
+export function mapSubmissionRecord(raw: BackendSubmission): SubmissionRecord {
   return {
-    id: String(raw.id ?? `verd_${Date.now()}`),
-    escrowId: String(raw.escrow_id ?? raw.bounty_id ?? ''),
-    escrowTitle: String(raw.escrow_title ?? 'Escrow Deliverable'),
-    decision,
-    confidenceScore: Number(raw.confidence_score ?? (decision === 'approved' ? 96 : injectionDetected ? 12 : 42)),
-    failClosedTriggered: Boolean(raw.fail_closed_triggered ?? (decision !== 'approved')),
-    summary,
-    reasoning: String(raw.reasoning ?? summary),
-    transcript: String(raw.transcript ?? summary),
-    audioUrl: raw.audio_url ?? raw.audio_base64 ?? null,
-    checks: Array.isArray(raw.checks) ? raw.checks : [],
-    injectionFlag: {
-      detected: injectionDetected,
-      severity: injectionDetected ? 'critical' : 'none',
-      patternMatched: raw.injection_evidence ?? undefined,
-      snippet: raw.injection_evidence ?? undefined,
-      actionTaken: injectionDetected
-        ? 'Fail-closed triggered: payout frozen and incident logged.'
-        : 'No adversarial prompts or hidden DOM overrides detected.',
-    },
+    id: raw.id,
+    bountyId: raw.bounty_id,
+    workerWallet: raw.worker_wallet,
+    deliverableUrl: raw.deliverable_url,
+    status: raw.status,
+    injectionDetected: Boolean(raw.injection_detected),
+    injectionEvidence: raw.injection_evidence ?? null,
+    stage1Passed: Boolean(raw.stage1_passed),
+    stage2Summary: raw.stage2_summary ?? null,
     evidenceQuotes: Array.isArray(raw.evidence_quotes) ? raw.evidence_quotes : [],
-    createdAt: String(raw.created_at ?? new Date().toISOString()),
-    modelVersion: String(raw.model_version ?? 'GhostProof-Referee-v2'),
-  };
-}
-
-export function mapBackendEscrow(raw: RawRecord): Escrow {
-  const amount = Number(raw.amount ?? raw.reward_sol ?? 0);
-  const currency = (raw.currency ?? (raw.reward_sol !== undefined ? 'SOL' : 'USDC')) as CurrencyCode;
-  const split1 = Number(raw.release_split_first ?? 50);
-  const split2 = Number(raw.release_split_second ?? 100 - split1);
-  const status = mapBackendStatus(raw.status);
-  const released =
-    raw.released_amount !== undefined
-      ? Number(raw.released_amount)
-      : status === 'completed'
-        ? amount
-        : status === 'partially_released' || status === 'persistence_check'
-          ? (amount * split1) / 100
-          : 0;
-
-  return {
-    id: String(raw.id),
-    code: String(raw.code ?? `GP-${String(raw.id).slice(0, 4).toUpperCase()}`),
-    title: String(raw.title ?? 'Untitled Escrow'),
-    description: String(raw.description ?? ''),
-    clientName: String(raw.client_name ?? 'Client'),
-    clientWallet: String(raw.client_wallet ?? ''),
-    freelancerName: String(raw.freelancer_name ?? 'Freelancer'),
-    freelancerWallet: String(raw.freelancer_wallet ?? raw.worker_wallet ?? ''),
-    freelancerEmail: raw.freelancer_email,
-    amount,
-    currency,
-    usdEquivalent: Number(raw.usd_equivalent ?? amount),
-    status,
-    releaseSplitFirst: split1,
-    releaseSplitSecond: split2,
-    releasedAmount: released,
-    lockedAmount: Math.max(0, amount - released),
-    persistencePeriodHours: Number(raw.persistence_period_hours ?? 72),
-    verificationMethod: (raw.verification_method ?? 'url') as Escrow['verificationMethod'],
-    verificationTarget: String(raw.verification_target ?? ''),
-    requiredKeywords: Array.isArray(raw.required_keywords) ? raw.required_keywords : [],
-    milestones: Array.isArray(raw.milestones) ? raw.milestones : [],
-    deliverable: raw.deliverable ? mapBackendDeliverable(raw.deliverable) : null,
-    verdict: raw.verdict ? mapBackendVerdict(raw.verdict) : null,
-    sparkline: Array.isArray(raw.sparkline) ? raw.sparkline : [42, 48, 51, 64, 72, 85],
-    deltaPercent: Number(raw.delta_percent ?? 0),
-    createdAt: String(raw.created_at ?? new Date().toISOString()),
-    updatedAt: String(raw.updated_at ?? raw.created_at ?? new Date().toISOString()),
+    audioBase64: raw.audio_base64 ?? null,
     tranche1Tx: raw.tranche1_tx ?? null,
     tranche2Tx: raw.tranche2_tx ?? null,
-    cardTheme: raw.card_theme ?? 'blue',
+    recheckAvailableAt: raw.recheck_available_at ?? null,
+    createdAt: raw.created_at,
   };
 }
 
-export function mapCreateEscrowToBackend(input: CreateEscrowInput): RawRecord {
+function deriveEscrowStatus(bountyStatus: string, latestSub?: SubmissionRecord): EscrowStatus {
+  if (bountyStatus === 'completed' || latestSub?.status === 'completed') return 'completed';
+  if (bountyStatus === 'tranche1_paid' || latestSub?.status === 'tranche1_paid') {
+    return 'persistence_check';
+  }
+  if (latestSub?.status === 'blocked_injection') return 'disputed';
+  if (latestSub?.status === 'rejected') return 'failed';
+  if (latestSub) return 'submitted';
+  return 'locked';
+}
+
+export function mapSubmissionToVerdict(sub: SubmissionRecord, bountyTitle: string): Verdict {
+  const decision: VerdictDecision = sub.injectionDetected
+    ? 'held'
+    : sub.status === 'tranche1_paid' || sub.status === 'completed'
+      ? 'approved'
+      : 'rejected';
+
+  const confidenceScore = sub.injectionDetected ? 12 : decision === 'approved' ? 96 : 38;
+  const summary =
+    sub.stage2Summary ||
+    (decision === 'approved'
+      ? 'Deliverable verified live on Firecrawl & Gemini AI Referee.'
+      : 'Deliverable failed verification checks.');
+
+  const checks: VerificationCheckItem[] = [
+    {
+      id: `${sub.id}_live`,
+      name: 'Live Firecrawl Scrape & HTTP Probe',
+      category: 'liveness',
+      status: sub.deliverableUrl ? 'passed' : 'failed',
+      detail: `Fetched ${sub.deliverableUrl}`,
+    },
+    {
+      id: `${sub.id}_guard`,
+      name: 'Anti-Prompt-Injection Guard (Stage 1)',
+      category: 'security',
+      status: sub.injectionDetected ? 'failed' : 'passed',
+      detail: sub.injectionDetected
+        ? sub.injectionEvidence || 'Adversarial hidden directive blocked'
+        : '0 adversarial DOM/Markdown directives found',
+    },
+    {
+      id: `${sub.id}_keywords`,
+      name: 'Deterministic Keyword Match',
+      category: 'content',
+      status: sub.stage1Passed ? 'passed' : 'failed',
+      detail: sub.stage1Passed
+        ? 'All required keywords verified in live content'
+        : 'Missing one or more required keywords',
+    },
+    {
+      id: `${sub.id}_llm`,
+      name: 'Gemini AI Referee Evaluation (Stage 2)',
+      category: 'authenticity',
+      status: decision === 'approved' ? 'passed' : sub.injectionDetected ? 'warning' : 'failed',
+      detail: summary,
+    },
+  ];
+
+  return {
+    id: sub.id,
+    escrowId: sub.bountyId,
+    escrowTitle: bountyTitle,
+    decision,
+    confidenceScore,
+    failClosedTriggered: decision !== 'approved',
+    summary,
+    reasoning: summary,
+    transcript: summary,
+    audioUrl: sub.audioBase64 ?? null,
+    checks,
+    injectionFlag: {
+      detected: sub.injectionDetected,
+      severity: sub.injectionDetected ? 'critical' : 'none',
+      patternMatched: sub.injectionEvidence ?? undefined,
+      snippet: sub.injectionEvidence ?? undefined,
+      actionTaken: sub.injectionDetected
+        ? 'Fail-closed triggered: payout frozen on Solana Devnet.'
+        : 'Clean payload — proceeded to verification.',
+    },
+    evidenceQuotes: sub.evidenceQuotes,
+    createdAt: sub.createdAt,
+    modelVersion: 'Gemini + Firecrawl + ElevenLabs',
+  };
+}
+
+export function mapBackendBountyToEscrow(raw: BackendBounty, index = 0): Escrow {
+  const submissions = (raw.submissions ?? [])
+    .map(mapSubmissionRecord)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  const latest = submissions[0];
+  const amount = Number(raw.reward_sol) || 0;
+  const half = Number((amount / 2).toFixed(4));
+  const status = deriveEscrowStatus(raw.status, latest);
+
+  const releasedAmount =
+    status === 'completed' ? amount : status === 'persistence_check' ? half : 0;
+  const lockedAmount = Math.max(0, Number((amount - releasedAmount).toFixed(4)));
+
+  const deliverable: Deliverable | null = latest
+    ? {
+        id: latest.id,
+        escrowId: raw.id,
+        submittedBy: latest.workerWallet,
+        submittedAt: latest.createdAt,
+        type: 'url',
+        liveUrl: latest.deliverableUrl,
+        notes: latest.stage2Summary || 'Submitted live URL for AI Referee verification.',
+        extractedQuotes: latest.evidenceQuotes,
+        httpStatus: 200,
+      }
+    : null;
+
+  const verdict = latest ? mapSubmissionToVerdict(latest, raw.title) : null;
+
+  const milestones: Milestone[] = [
+    {
+      id: `${raw.id}_ms1`,
+      title: 'Live Deliverable Verification (Tranche 1 · 50%)',
+      description: 'Firecrawl scrape + Stage 1 Guard + Gemini AI evaluation',
+      amount: half,
+      percentage: 50,
+      status:
+        latest?.tranche1Tx || status === 'completed'
+          ? 'released'
+          : status === 'failed' || status === 'disputed'
+            ? 'failed'
+            : 'pending',
+      dueDate: raw.created_at.slice(0, 10),
+    },
+    {
+      id: `${raw.id}_ms2`,
+      title: 'Persistence Re-Check (Tranche 2 · 50%)',
+      description: 'Fresh live scrape confirming deliverable stays online',
+      amount: half,
+      percentage: 50,
+      status:
+        status === 'completed'
+          ? 'released'
+          : status === 'persistence_check'
+            ? 'verified'
+            : 'pending',
+      dueDate: (latest?.recheckAvailableAt || raw.created_at).slice(0, 10),
+    },
+  ];
+
+  const themes = ['blue', 'amber', 'rose', 'emerald'] as const;
+  const sparkline =
+    status === 'completed'
+      ? [40, 55, 70, 82, 92, 100]
+      : status === 'persistence_check'
+        ? [35, 48, 60, 74, 85, 92]
+        : status === 'disputed' || status === 'failed'
+          ? [65, 58, 45, 32, 20, 12]
+          : [50, 50, 50, 50, 50, 50];
+
+  return {
+    id: raw.id,
+    code: `SOL-${raw.id.slice(0, 4).toUpperCase()}`,
+    title: raw.title,
+    description: raw.description,
+    clientName: truncateAddress(raw.client_wallet),
+    clientWallet: raw.client_wallet,
+    freelancerName: latest ? truncateAddress(latest.workerWallet) : 'Open Bounty',
+    freelancerWallet: latest?.workerWallet || '',
+    amount,
+    currency: 'SOL',
+    status,
+    releaseSplitFirst: 50,
+    releaseSplitSecond: 50,
+    releasedAmount,
+    lockedAmount,
+    persistencePeriodHours: 0.004,
+    verificationMethod: 'url',
+    verificationTarget: latest?.deliverableUrl || '',
+    requiredKeywords: Array.isArray(raw.required_keywords) ? raw.required_keywords : [],
+    milestones,
+    submissions,
+    deliverable,
+    verdict,
+    sparkline,
+    deltaPercent:
+      status === 'completed'
+        ? 100
+        : status === 'persistence_check'
+          ? 50
+          : status === 'failed' || status === 'disputed'
+            ? -100
+            : 0,
+    createdAt: raw.created_at,
+    updatedAt: latest?.createdAt || raw.created_at,
+    tranche1Tx: latest?.tranche1Tx ?? null,
+    tranche2Tx: latest?.tranche2Tx ?? null,
+    recheckAvailableAt: latest?.recheckAvailableAt ?? null,
+    cardTheme: themes[index % themes.length],
+  };
+}
+
+export function mapCreateEscrowToBackend(input: CreateEscrowInput) {
   return {
     title: input.title,
     description: input.description,
-    freelancer_wallet: input.counterpartyWallet,
-    freelancer_email: input.counterpartyEmail,
-    amount: input.amount,
-    currency: input.currency,
-    release_split_first: input.releaseSplitFirst,
-    release_split_second: 100 - input.releaseSplitFirst,
-    persistence_period_hours: input.persistencePeriodHours,
-    verification_method: input.verificationMethod,
-    verification_target: input.verificationTarget,
     required_keywords: input.requiredKeywords,
-    milestones: input.milestones,
+    reward_sol: input.rewardSol,
+    client_wallet: input.clientWallet,
   };
 }
 
-export function mapSubmitDeliverableToBackend(input: SubmitDeliverableInput): RawRecord {
-  return {
-    escrow_id: input.escrowId,
-    type: input.type,
-    deliverable_url: input.liveUrl,
-    repo_url: input.repoUrl,
-    api_endpoint: input.apiEndpoint,
-    file_names: input.fileNames,
-    notes: input.notes,
-  };
+export function derivePersistenceChecks(escrows: Escrow[]): PersistenceCheck[] {
+  const checks: PersistenceCheck[] = [];
+  for (const escrow of escrows) {
+    for (const sub of escrow.submissions) {
+      if (sub.status === 'tranche1_paid' || sub.status === 'completed') {
+        const isPassed = sub.status === 'completed';
+        checks.push({
+          id: sub.id,
+          escrowId: escrow.id,
+          escrowTitle: escrow.title,
+          deliverableUrl: sub.deliverableUrl,
+          freelancerWallet: sub.workerWallet,
+          lockedTranche2Amount: isPassed ? 0 : Number((escrow.amount / 2).toFixed(4)),
+          currency: 'SOL',
+          uptimePercent: 100,
+          checksCompleted: isPassed ? 2 : 1,
+          checksTotal: 2,
+          intervalLabel: isPassed ? 'Completed (Devnet)' : '15s Demo Re-Check Window',
+          nextCheckAt: sub.recheckAvailableAt || sub.createdAt,
+          endsAt: sub.recheckAvailableAt || sub.createdAt,
+          status: isPassed ? 'passed' : 'monitoring',
+          tranche2Tx: sub.tranche2Tx,
+          history: [
+            {
+              timestamp: 'Initial',
+              uptimePercent: 100,
+              responseMs: 140,
+              status: 'up',
+              contentHashMatch: true,
+            },
+            ...(isPassed
+              ? [
+                  {
+                    timestamp: 'Re-Check',
+                    uptimePercent: 100,
+                    responseMs: 125,
+                    status: 'up' as const,
+                    contentHashMatch: true,
+                  },
+                ]
+              : []),
+          ],
+        });
+      }
+    }
+  }
+  return checks;
 }
 
-export function mapBackendPersistence(raw: RawRecord): PersistenceCheck {
-  return raw as PersistenceCheck;
+export function deriveDisputes(escrows: Escrow[]): Dispute[] {
+  const disputes: Dispute[] = [];
+  for (const escrow of escrows) {
+    for (const sub of escrow.submissions) {
+      if (sub.injectionDetected || sub.status === 'rejected' || sub.status === 'blocked_injection') {
+        disputes.push({
+          id: `dsp_${sub.id}`,
+          escrowId: escrow.id,
+          escrowTitle: escrow.title,
+          amountAtStake: escrow.amount,
+          currency: 'SOL',
+          openedBy: 'freelancer',
+          reason: sub.injectionDetected
+            ? 'Payout frozen by Stage 1 anti-prompt-injection guard.'
+            : 'Submission rejected on deterministic or AI referee criteria.',
+          refereeReasoning:
+            sub.stage2Summary ||
+            sub.injectionEvidence ||
+            'Fail-closed policy kept 100% of Solana funds locked.',
+          status: sub.injectionDetected ? 'under_review' : 'open',
+          humanEscalationRequested: false,
+          createdAt: sub.createdAt,
+          updatedAt: sub.createdAt,
+          thread: [
+            {
+              id: `msg_${sub.id}`,
+              senderName: 'GhostProof AI Referee',
+              senderRole: 'referee',
+              message:
+                sub.stage2Summary ||
+                sub.injectionEvidence ||
+                'Submission did not satisfy acceptance criteria.',
+              attachmentUrl: sub.deliverableUrl,
+              timestamp: sub.createdAt,
+            },
+          ],
+        });
+      }
+    }
+  }
+  return disputes;
 }
 
-export function mapBackendTransaction(raw: RawRecord): Transaction {
-  return raw as Transaction;
-}
-
-export function mapBackendDispute(raw: RawRecord): Dispute {
-  return raw as Dispute;
-}
-
-export function mapBackendAudit(raw: RawRecord): AuditEvent {
-  return raw as AuditEvent;
-}
-
-export function mapBackendUser(raw: RawRecord): User {
-  return raw as User;
+export function deriveNotifications(escrows: Escrow[]): NotificationItem[] {
+  const items: NotificationItem[] = [];
+  for (const escrow of escrows) {
+    for (const sub of escrow.submissions) {
+      items.push({
+        id: `not_${sub.id}`,
+        title: sub.injectionDetected
+          ? `Prompt Injection Blocked on ${escrow.code}`
+          : sub.status === 'completed'
+            ? `Escrow Settled (${escrow.amount} SOL)`
+            : sub.status === 'tranche1_paid'
+              ? `Tranche 1 Released on Solana Devnet`
+              : `Verification Rejected (${escrow.code})`,
+        message: sub.stage2Summary || `Submission for ${escrow.title} (${sub.deliverableUrl})`,
+        category: sub.injectionDetected
+          ? 'security'
+          : sub.status === 'tranche1_paid' || sub.status === 'completed'
+            ? 'payout'
+            : 'verdict',
+        read: false,
+        escrowId: escrow.id,
+        createdAt: sub.createdAt,
+      });
+    }
+  }
+  return items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }

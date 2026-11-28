@@ -1,3 +1,4 @@
+import { PublicKey } from '@solana/web3.js';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -11,13 +12,33 @@ export function getErrorMessage(err: unknown, fallback = 'Request failed'): stri
   return fallback;
 }
 
-export function formatUsd(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
+export function formatSol(amount: number, decimals = 4): string {
+  const num = Number.isFinite(amount) ? amount : 0;
+  return `${num.toLocaleString('en-US', {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+    maximumFractionDigits: decimals,
+  })} SOL`;
+}
+
+export function isValidSolanaAddress(address: string): boolean {
+  try {
+    new PublicKey(address.trim());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function solanaExplorerTxUrl(signature: string): string {
+  const base = process.env.NEXT_PUBLIC_EXPLORER_URL || 'https://explorer.solana.com';
+  const cluster = process.env.NEXT_PUBLIC_SOLANA_CLUSTER || 'devnet';
+  return `${base}/tx/${signature}?cluster=${cluster}`;
+}
+
+export function solanaExplorerAddressUrl(address: string): string {
+  const base = process.env.NEXT_PUBLIC_EXPLORER_URL || 'https://explorer.solana.com';
+  const cluster = process.env.NEXT_PUBLIC_SOLANA_CLUSTER || 'devnet';
+  return `${base}/address/${address}?cluster=${cluster}`;
 }
 
 export function truncateAddress(address: string, start = 6, end = 4): string {
@@ -34,6 +55,7 @@ export function formatRelativeTime(iso: string): string {
   const days = Math.round(absMs / 86400000);
 
   if (diffMs < 0) {
+    if (mins < 1) return 'ready now';
     if (mins < 60) return `in ${mins}m`;
     if (hours < 24) return `in ${hours}h`;
     return `in ${days}d`;

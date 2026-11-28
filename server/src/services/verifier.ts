@@ -8,6 +8,7 @@ import {
   PublicKey,
   SystemProgram,
   Transaction,
+  TransactionInstruction,
   sendAndConfirmTransaction,
 } from '@solana/web3.js';
 import bs58 from 'bs58';
@@ -139,9 +140,12 @@ export async function generateVoiceAudit(text: string): Promise<string | null> {
   }
 }
 
+const MEMO_PROGRAM_ID = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
+
 export async function releaseSolanaTranche(
   workerWalletAddress: string,
-  amountSol: number
+  amountSol: number,
+  memoText?: string
 ): Promise<string> {
   const connection = new Connection(process.env.SOLANA_RPC_URL!, 'confirmed');
   const escrowKeypair = Keypair.fromSecretKey(bs58.decode(process.env.ESCROW_PRIVATE_KEY!));
@@ -154,6 +158,16 @@ export async function releaseSolanaTranche(
       lamports: Math.round(amountSol * LAMPORTS_PER_SOL),
     })
   );
+
+  if (memoText) {
+    tx.add(
+      new TransactionInstruction({
+        keys: [{ pubkey: escrowKeypair.publicKey, isSigner: true, isWritable: false }],
+        programId: MEMO_PROGRAM_ID,
+        data: Buffer.from(memoText, 'utf8'),
+      })
+    );
+  }
 
   const signature = await sendAndConfirmTransaction(connection, tx, [escrowKeypair]);
   return signature;

@@ -14,30 +14,32 @@ export default function NotificationsPage() {
 
   const handleMarkAll = async () => {
     await markRead.mutateAsync();
-    toast.success('All notifications marked as read');
+    toast.success('All alerts marked as read');
   };
 
   return (
     <AppShell
       title="Notifications"
-      subtitle="Real-time alerts for AI referee verdicts, prompt-injection blocks, and persistence payouts."
+      subtitle="Live alerts derived from Supabase submission verdicts, prompt-injection blocks, and Solana Devnet payouts."
       actions={
-        <button
-          type="button"
-          onClick={handleMarkAll}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold hover:border-[#4F7CFF]/50"
-        >
-          <CheckCheck className="h-4 w-4 text-emerald-400" />
-          Mark all read
-        </button>
+        items && items.length > 0 ? (
+          <button
+            type="button"
+            onClick={handleMarkAll}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold hover:border-[#4F7CFF]/50"
+          >
+            <CheckCheck className="h-4 w-4 text-emerald-400" />
+            Mark all read
+          </button>
+        ) : undefined
       }
     >
       {isLoading ? (
-        <div className="gp-panel p-6 text-sm text-[var(--text-secondary)]">Loading notifications...</div>
+        <div className="gp-panel p-6 text-sm text-[var(--text-secondary)]">Loading alerts...</div>
       ) : !items?.length ? (
         <EmptyState
-          title="All caught up"
-          description="You have no new escrow or referee notifications."
+          title="No alerts yet"
+          description="Alerts appear here automatically when a deliverable is verified, blocked for prompt injection, or paid on Solana Devnet."
           icon={Bell}
         />
       ) : (
@@ -62,9 +64,7 @@ export default function NotificationsPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold">{n.title}</h3>
-                    {!n.read && (
-                      <span className="h-2 w-2 rounded-full bg-[#4F7CFF]" />
-                    )}
+                    {!n.read && <span className="h-2 w-2 rounded-full bg-[#4F7CFF]" />}
                   </div>
                   <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">{n.message}</p>
                 </div>

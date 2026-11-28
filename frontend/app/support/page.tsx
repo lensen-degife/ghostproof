@@ -7,18 +7,18 @@ import { AppShell } from '@/components/layout/AppShell';
 
 const FAQS = [
   {
-    q: 'What does "fail-closed" mean in Ghost-Proof?',
-    a: 'If the AI referee encounters ambiguous evidence, a 5xx error, or a hidden prompt injection attempt, it defaults to locking 100% of funds rather than releasing payout.',
+    q: 'What does "fail-closed" mean in GhostProof?',
+    a: 'If Firecrawl or Stage 1 detects hidden DOM/CSS prompt injection, missing keywords, or unreachable endpoints, GhostProof aborts release and keeps 100% of Solana Devnet funds locked.',
     icon: ShieldAlert,
   },
   {
     q: 'How does the two-step persistence payout work?',
-    a: 'Tranche 1 (e.g. 50%) is released right after initial live verification. Tranche 2 stays locked in the smart vault while automated uptime & hash checks run over your chosen SLA window (24h–7d).',
+    a: 'Tranche 1 (50% SOL) settles on Solana Devnet right after AI verification passes. Tranche 2 (remaining 50% SOL) unlocks only after a fresh persistence re-check confirms the deliverable stayed live.',
     icon: Lock,
   },
   {
-    q: 'How are spoken verdicts generated?',
-    a: 'Ghost-Proof renders backend TTS audio URLs when provided and automatically falls back to browser Web Speech synthesis using the exact audit transcript.',
+    q: 'How are spoken verdicts & on-chain proofs recorded?',
+    a: 'Every verdict generates ElevenLabs audio stored on the submission record and played in VerdictPlayer. Every Solana transfer attaches an SPL Memo attestation (`GhostProof|bounty:...|tranche:1|status:VERIFIED`).',
     icon: Volume2,
   },
 ];
@@ -29,7 +29,7 @@ export default function SupportPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success('Support request logged. Our arbitration team will respond shortly.');
+    toast.success('Support request logged.');
     setSubject('');
     setMessage('');
   };
@@ -37,7 +37,7 @@ export default function SupportPage() {
   return (
     <AppShell
       title="Help & Documentation"
-      subtitle="Learn how Ghost-Proof verifies deliverables, blocks prompt injection, and settles borderless USDC."
+      subtitle="Architecture overview for GhostProof on Solana Devnet (Pollar + Firecrawl + Gemini + ElevenLabs + Supabase)."
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-4">
@@ -65,13 +65,16 @@ export default function SupportPage() {
 
           <div className="gp-panel p-6 space-y-3">
             <h2 className="text-base font-bold flex items-center gap-2">
-              <HelpCircle className="h-4 w-4 text-emerald-400" /> Backend Integration Map
+              <HelpCircle className="h-4 w-4 text-emerald-400" /> Live Backend Endpoints
             </h2>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
-              All API routes live in <code className="text-[#7BA0FF]">lib/api.ts</code> and field mappings in{' '}
-              <code className="text-[#7BA0FF]">lib/mappers.ts</code>. Set{' '}
-              <code className="text-[#7BA0FF]">NEXT_PUBLIC_USE_MOCKS=false</code> and{' '}
-              <code className="text-[#7BA0FF]">NEXT_PUBLIC_API_URL</code> to connect your Express or Next backend.
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+              Connected live to <code className="text-[#7BA0FF]">GET /api/bounties</code>,{' '}
+              <code className="text-[#7BA0FF]">POST /api/bounties</code>,{' '}
+              <code className="text-[#7BA0FF]">POST /api/submissions/verify</code>,{' '}
+              <code className="text-[#7BA0FF]">POST /api/submissions/:id/recheck</code>,{' '}
+              <code className="text-[#7BA0FF]">GET /api/transactions</code>,{' '}
+              <code className="text-[#7BA0FF]">GET /api/audit</code>, and{' '}
+              <code className="text-[#7BA0FF]">GET /api/stats</code>.
             </p>
           </div>
         </div>
@@ -87,7 +90,7 @@ export default function SupportPage() {
               required
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Escrow code or integration question"
+              placeholder="Bounty ID or Solana signature"
               className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
             />
           </div>
@@ -98,7 +101,7 @@ export default function SupportPage() {
               required
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Describe your question or dispute reference..."
+              placeholder="Describe your question..."
               className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
             />
           </div>

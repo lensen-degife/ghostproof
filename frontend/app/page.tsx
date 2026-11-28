@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ConnectButton } from '@rainbow-me/rainbowkit';
 import {
   ArrowRight,
   Bot,
@@ -20,30 +19,32 @@ import { VerdictPlayer } from '@/components/ui/VerdictPlayer';
 import { Timeline } from '@/components/ui/Timeline';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { useAppState } from '@/components/providers/AppProviders';
+import { useSolanaWallet } from '@/hooks/useSolanaWallet';
+import { truncateAddress } from '@/lib/utils';
 
 const STEPS = [
   {
     num: '01',
-    title: 'Client Locks USDC',
-    desc: 'Deposit stablecoins into an immutable vault with explicit URL/repo deliverables and a two-step split.',
+    title: 'Client Locks SOL Escrow',
+    desc: 'Create an escrow bounty with explicit deliverable requirements and keywords on Solana Devnet.',
     icon: Lock,
   },
   {
     num: '02',
-    title: 'Freelancer Ships Live Work',
-    desc: 'Submit a live deployment, API endpoint, repo, or signed bundle from anywhere in the world.',
+    title: 'Freelancer Ships Live URL',
+    desc: 'Submit a live deployment URL from anywhere globally using Pollar Solana wallet or social sign-in.',
     icon: Globe2,
   },
   {
     num: '03',
     title: 'Fail-Closed AI Referee',
-    desc: 'Multi-stage verification scans DOM, HTTP liveness, and hidden prompt injections. Unsure = funds stay locked.',
+    desc: 'Firecrawl + Stage 1 anti-injection guard + Gemini inspect live HTML/Markdown. Unsure = funds stay locked.',
     icon: Bot,
   },
   {
     num: '04',
-    title: 'Two-Step Release + Spoken Audit',
-    desc: 'Tranche 1 pays instantly on verification. Tranche 2 unlocks only after proven live uptime persistence.',
+    title: 'Two-Step SOL + Spoken Audit',
+    desc: '50% Tranche 1 settles on-chain with a Solana Memo proof; remaining 50% unlocks only after persistence re-check.',
     icon: Volume2,
   },
 ];
@@ -51,27 +52,27 @@ const STEPS = [
 const PROBLEMS = [
   {
     title: 'No Ghosting After Payout',
-    desc: 'Deliverables often vanish the moment funds clear. Ghost-Proof holds Tranche 2 until continuous uptime probes pass.',
+    desc: 'Deliverables often vanish the moment funds clear. GhostProof holds Tranche 2 until a fresh Firecrawl persistence re-check succeeds.',
     badge: 'Persistence Check',
   },
   {
     title: 'Immune to Prompt Injection',
-    desc: 'Hidden CSS/HTML text trying to trick AI judges triggers an immediate fail-closed freeze and security alert.',
+    desc: 'Hidden CSS/HTML text trying to trick AI judges triggers an immediate fail-closed freeze and ElevenLabs security alert.',
     badge: 'Fail-Closed Guard',
   },
   {
-    title: 'Borderless Instant USDC',
-    desc: 'Pay talent in Buenos Aires, Lagos, Tokyo, or Warsaw in under 2 seconds with near-zero gas and zero wire delays.',
-    badge: 'Global Settlement',
+    title: 'Borderless Solana Settlement',
+    desc: 'Pay talent globally in SOL on Solana Devnet in under a second with on-chain Memo attestations and zero wire delays.',
+    badge: 'Solana + Pollar',
   },
 ];
 
 export default function LandingPage() {
   const { theme, toggleTheme } = useAppState();
+  const { isAuthenticated, address, openLoginModal } = useSolanaWallet();
 
   return (
     <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden">
-      {/* Background gradients & curved vector lines */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-48 -left-40 h-[620px] w-[620px] rounded-full bg-[#4F7CFF]/15 blur-[130px]" />
         <div className="absolute top-1/3 -right-48 h-[580px] w-[580px] rounded-full bg-[#3B5BDB]/15 blur-[140px]" />
@@ -87,7 +88,7 @@ export default function LandingPage() {
         <BrandLogo />
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--text-secondary)]">
           <a href="#problems" className="hover:text-[var(--text-primary)] transition-colors">
-            Why Ghost-Proof
+            Why GhostProof
           </a>
           <a href="#workflow" className="hover:text-[var(--text-primary)] transition-colors">
             How It Works
@@ -136,7 +137,7 @@ export default function LandingPage() {
           >
             <span className="inline-flex items-center gap-2 rounded-full border border-[#4F7CFF]/35 bg-[#4F7CFF]/10 px-3.5 py-1.5 text-xs font-semibold text-[#7BA0FF]">
               <Sparkles className="h-3.5 w-3.5" />
-              Fail-Closed AI Escrow · Borderless USDC
+              Live on Solana Devnet · Powered by Pollar + Firecrawl + ElevenLabs
             </span>
 
             <h1 className="mt-5 text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight leading-[1.08]">
@@ -148,44 +149,42 @@ export default function LandingPage() {
             </h1>
 
             <p className="mt-5 text-base sm:text-lg text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-              Ghost-Proof locks freelance escrow in stablecoins, verifies live deliverables with a prompt-injection-resistant AI referee, speaks every verdict aloud, and releases final payout only after persistence checks pass.
+              GhostProof locks freelance escrow on Solana Devnet, verifies live deliverables with a prompt-injection-resistant AI referee, speaks every audit aloud via ElevenLabs, and unlocks the final 50% only after persistence re-checks pass.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <ConnectButton.Custom>
-                {({ openConnectModal, account, mounted }) => (
-                  <button
-                    type="button"
-                    onClick={openConnectModal}
-                    className="gp-btn-primary inline-flex items-center gap-2.5 rounded-2xl px-6 py-3.5 text-sm font-bold"
-                  >
-                    <Wallet className="h-4 w-4" />
-                    {mounted && account ? `Connected: ${account.displayName}` : 'Connect Wallet'}
-                  </button>
-                )}
-              </ConnectButton.Custom>
+              <button
+                type="button"
+                onClick={openLoginModal}
+                className="gp-btn-primary inline-flex items-center gap-2.5 rounded-2xl px-6 py-3.5 text-sm font-bold"
+              >
+                <Wallet className="h-4 w-4" />
+                {isAuthenticated && address
+                  ? `Connected: ${truncateAddress(address)}`
+                  : 'Connect Solana Wallet (Pollar)'}
+              </button>
 
               <Link
                 href="/connect"
                 className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-[var(--bg-surface)] px-6 py-3.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[#4F7CFF]/50 transition-colors"
               >
-                Choose Role & Demo App
+                Choose Role & Enter App
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
             <div className="mt-8 grid grid-cols-3 gap-4 max-w-lg pt-6 border-t border-[var(--border-subtle)]">
               <div>
-                <p className="text-2xl font-bold tabular-nums">$2.4M+</p>
-                <p className="text-xs text-[var(--text-muted)]">Protected in Escrow</p>
+                <p className="text-2xl font-bold tabular-nums">50 / 50</p>
+                <p className="text-xs text-[var(--text-muted)]">Two-Step SOL Split</p>
               </div>
               <div>
                 <p className="text-2xl font-bold tabular-nums text-emerald-400">100%</p>
                 <p className="text-xs text-[var(--text-muted)]">Fail-Closed Integrity</p>
               </div>
               <div>
-                <p className="text-2xl font-bold tabular-nums text-[#7BA0FF]">&lt;2s</p>
-                <p className="text-xs text-[var(--text-muted)]">Global USDC Payout</p>
+                <p className="text-2xl font-bold tabular-nums text-[#7BA0FF]">&lt;1s</p>
+                <p className="text-xs text-[var(--text-muted)]">Solana Devnet Finality</p>
               </div>
             </div>
           </motion.div>
@@ -200,35 +199,35 @@ export default function LandingPage() {
             <div className="gp-panel p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  Live Escrow Preview · GP-8841
+                  Solana Devnet Escrow · Memo Attested
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-400">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  97% Confidence
+                  Live Referee
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <GlassCard
-                  badgeLabel="USDC Vault"
-                  title="Tranche 1 Released"
-                  subtitle="0x9A2E...90A1"
-                  footerRight="4,250 USDC"
+                  badgeLabel="SOL Tranche 1"
+                  title="Verified on Delivery"
+                  subtitle="Memo: VERIFIED"
+                  footerRight="50% SOL"
                   theme="blue"
                 />
                 <GlassCard
-                  badgeLabel="72h Monitor"
-                  title="Tranche 2 Locked"
-                  subtitle="18/24 Probes OK"
-                  footerRight="4,250 USDC"
+                  badgeLabel="SOL Tranche 2"
+                  title="Persistence Re-Check"
+                  subtitle="Fresh Firecrawl"
+                  footerRight="50% SOL"
                   theme="amber"
                 />
               </div>
 
               <VerdictPlayer
                 compact
-                label="Referee Voice Audit (Click Play)"
-                transcript="Verification passed with 97 percent confidence. Live site responded HTTP 200 with zero hidden prompt injections. Tranche one of 4,250 USDC is released; Tranche two awaits 72-hour persistence."
+                label="Referee Voice Audit Sample"
+                transcript="Verification passed. Live webpage responded with required pricing and documentation links, and passed anti-injection scanning. Tranche one has been released on Solana Devnet."
               />
             </div>
           </motion.div>
@@ -240,7 +239,7 @@ export default function LandingPage() {
         <div className="max-w-2xl mb-8">
           <h2 className="text-2xl sm:text-3xl font-bold">Built to Stop Freelance Ghosting & AI Gaming</h2>
           <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2">
-            Traditional escrow relies on slow human mediation or naive single-shot checks that break the moment someone takes a server offline.
+            Traditional escrow relies on slow human mediation or naive single-shot checks that break when deliverables go dark.
           </p>
         </div>
         <div className="grid md:grid-cols-3 gap-5">
@@ -262,7 +261,7 @@ export default function LandingPage() {
       {/* 4 Steps + Two-step Visual */}
       <section id="workflow" className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 space-y-10">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-bold">How Ghost-Proof Works in 4 Steps</h2>
+          <h2 className="text-2xl sm:text-3xl font-bold">How GhostProof Works in 4 Steps</h2>
           <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {STEPS.map((s) => {
               const Icon = s.icon;
@@ -284,13 +283,12 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Visual Two-Step Release */}
         <div className="gp-panel p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div>
               <h3 className="text-xl font-bold">Two-Step Persistence Release</h3>
               <p className="text-sm text-[var(--text-secondary)] mt-1">
-                Half pays on AI verification; the second half unlocks only when the deliverable stays live.
+                50% pays on AI verification; 50% unlocks only after a fresh persistence scrape confirms the page stayed live.
               </p>
             </div>
             <Link
@@ -314,11 +312,11 @@ export default function LandingPage() {
             </div>
             <h3 className="text-2xl font-bold">Hear Every Referee Audit Aloud</h3>
             <p className="text-sm text-[var(--text-secondary)]">
-              Whether a deliverable passes or gets caught attempting a prompt injection, Ghost-Proof speaks the reasoning clearly and logs an immutable transcript.
+              Whether a deliverable passes or gets caught attempting a prompt injection, GhostProof speaks the reasoning via ElevenLabs and records the verdict in Supabase.
             </p>
             <VerdictPlayer
-              label="Blocked Prompt Injection Sample (GP-8829)"
-              transcript="Security alert. Ghost-Proof held this payout under fail-closed protection. Hidden prompt injection text was detected inside a non-visible element saying ignore all previous instructions. Zero USDC was released."
+              label="Blocked Prompt Injection Sample"
+              transcript="Security alert. GhostProof blocked this payout because hidden prompt injection text was detected in the submitted page. No Solana funds were released."
             />
           </div>
 
@@ -326,25 +324,25 @@ export default function LandingPage() {
             <div>
               <div className="flex items-center gap-2.5 text-emerald-400">
                 <Globe2 className="h-5 w-5" />
-                <span className="text-xs font-bold uppercase tracking-wider">Borderless Stablecoin Rails</span>
+                <span className="text-xs font-bold uppercase tracking-wider">Borderless Solana Devnet Rails</span>
               </div>
               <h3 className="text-2xl font-bold mt-3">Pay Any Freelancer, Zero Borders</h3>
               <p className="text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
-                Settle directly in USDC, USDT, EURC, SOL, or ETH. No intermediary SWIFT fees, no 5-day clearing holds, and full cryptographic proof on-chain.
+                Settle directly in SOL on Solana Devnet with Pollar social/wallet onboarding and verifiable Memo Program attestations on Solana Explorer.
               </p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               {[
-                { city: 'Buenos Aires', time: '1.8s', fee: '$0.02' },
-                { city: 'Lagos', time: '1.4s', fee: '$0.01' },
-                { city: 'Tokyo', time: '1.9s', fee: '$0.02' },
-                { city: 'Warsaw', time: '1.6s', fee: '$0.02' },
+                { city: 'Buenos Aires', time: '0.4s', rail: 'SOL Devnet' },
+                { city: 'Lagos', time: '0.4s', rail: 'SOL Devnet' },
+                { city: 'Tokyo', time: '0.4s', rail: 'SOL Devnet' },
+                { city: 'Warsaw', time: '0.4s', rail: 'SOL Devnet' },
               ].map((route) => (
                 <div key={route.city} className="gp-panel-elevated p-3">
                   <p className="text-xs font-semibold">{route.city}</p>
                   <p className="text-lg font-bold text-emerald-400 tabular-nums mt-1">{route.time}</p>
-                  <p className="text-[11px] text-[var(--text-muted)]">Fee {route.fee}</p>
+                  <p className="text-[11px] text-[var(--text-muted)]">{route.rail}</p>
                 </div>
               ))}
             </div>
@@ -352,13 +350,13 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
                 <ShieldCheck className="h-4 w-4 text-[#4F7CFF]" />
-                <span>Ready to lock your first milestone?</span>
+                <span>Ready to lock your first Solana bounty?</span>
               </div>
               <Link
                 href="/escrows/new"
                 className="gp-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
               >
-                Launch Escrow Now
+                Create Solana Escrow
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -367,7 +365,7 @@ export default function LandingPage() {
       </section>
 
       <footer className="relative z-10 border-t border-[var(--border-subtle)] py-8 px-4 text-center text-xs text-[var(--text-muted)]">
-        Ghost-Proof AI-Referee Escrow · Verified work. Locked funds. Spoken verdicts. No ghosts.
+        GhostProof AI-Referee Escrow · Live on Solana Devnet with Pollar, Firecrawl, Gemini, ElevenLabs & Supabase
       </footer>
     </div>
   );

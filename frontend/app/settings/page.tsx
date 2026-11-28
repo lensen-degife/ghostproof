@@ -1,57 +1,58 @@
 'use client';
 
 import { useState } from 'react';
-import { ConnectButton } from '@rainbow-me/rainbowkit';
-import { Key, Plus, Save, Volume2 } from 'lucide-react';
+import { WalletButton } from '@pollar/react';
+import { Save, Volume2, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
 import { useAppState, type LanguageCode } from '@/components/providers/AppProviders';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { VerdictPlayer } from '@/components/ui/VerdictPlayer';
+import { useSolanaWallet } from '@/hooks/useSolanaWallet';
 import { useUpdateUser, useUser } from '@/hooks/useUser';
-import type { UserRole } from '@/types';
+import { isValidSolanaAddress, truncateAddress } from '@/lib/utils';
 
 export default function SettingsPage() {
   const { theme, setTheme, role, setRole, language, setLanguage, voiceSettings, setVoiceSettings } =
     useAppState();
+  const { address, isPollarAuthenticated, manualAddress, setManualAddress, openLoginModal } =
+    useSolanaWallet();
   const { data: user } = useUser();
   const updateUser = useUpdateUser();
 
-  const [name, setName] = useState(user?.name || 'Elena Vance');
-  const [email, setEmail] = useState(user?.email || 'elena@ghostproof.ai');
-  const [country, setCountry] = useState(user?.country || 'United States');
-  const [apiKeys, setApiKeys] = useState(user?.apiKeys || []);
+  const [name, setName] = useState(user?.name || 'Solana Devnet Builder');
+  const [email, setEmail] = useState(user?.email || '');
+  const [country, setCountry] = useState(user?.country || 'Global (Solana Devnet)');
+  const [manualInput, setManualInput] = useState(manualAddress);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     await updateUser.mutateAsync({ name, email, country, role, language, voiceSettings });
-    toast.success('Profile and preferences saved');
+    toast.success('Preferences saved');
   };
 
-  const handleGenerateKey = () => {
-    const rand = Math.random().toString(16).slice(2, 6);
-    setApiKeys((prev) => [
-      {
-        id: `key_${Date.now()}`,
-        name: `Integration Key #${prev.length + 1}`,
-        prefix: `gp_live_${rand}••••••••9f3a`,
-        createdAt: new Date().toISOString(),
-        lastUsedAt: new Date().toISOString(),
-        scopes: ['escrows:read', 'verdicts:read'],
-      },
-      ...prev,
-    ]);
-    toast.success('Generated new API key');
+  const handleSaveSolanaAddress = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualInput.trim()) {
+      setManualAddress('');
+      toast.success('Cleared fallback Solana address');
+      return;
+    }
+    if (!isValidSolanaAddress(manualInput)) {
+      toast.error('Invalid Solana Devnet public key');
+      return;
+    }
+    setManualAddress(manualInput);
+    toast.success('Saved Solana Devnet fallback key');
   };
 
   return (
     <AppShell
       title="Profile & Settings"
-      subtitle="Configure your escrow profile, wallet, spoken AI voice preferences, theme, and API keys."
+      subtitle="Manage your Pollar Solana wallet, ElevenLabs/Web Speech voice preferences, theme, and language."
     >
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <form onSubmit={handleSaveProfile} className="xl:col-span-7 space-y-5">
-          {/* Profile */}
           <div className="gp-panel p-6 space-y-4">
             <h2 className="text-base font-bold">Profile & Role</h2>
             <div className="grid sm:grid-cols-2 gap-4">
@@ -70,11 +71,12 @@ export default function SettingsPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Optional"
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
-                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Country</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Region</label>
                 <input
                   type="text"
                   value={country}
@@ -86,7 +88,7 @@ export default function SettingsPage() {
                 <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Default Role</label>
                 <select
                   value={role}
-                  onChange={(e) => setRole(e.target.value as UserRole)}
+                  onChange={(e) => setRole(e.target.value as 'client' | 'freelancer')}
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
                 >
                   <option value="client">Client (Payer)</option>
@@ -96,7 +98,6 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Voice Settings */}
           <div className="gp-panel p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold flex items-center gap-2">
@@ -117,7 +118,7 @@ export default function SettingsPage() {
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Voice Persona</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Voice Mode</label>
                 <select
                   value={voiceSettings.voiceId}
                   onChange={(e) =>
@@ -129,9 +130,8 @@ export default function SettingsPage() {
                   }
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm"
                 >
-                  <option value="aria-referee">Aria — Authoritative Referee</option>
-                  <option value="george-audit">George — Calm Auditor</option>
-                  <option value="nova-fast">Nova — Crisp Briefing</option>
+                  <option value="elevenlabs-aria">ElevenLabs Referee Voice (Primary)</option>
+                  <option value="webspeech-fallback">Browser Web Speech Fallback</option>
                 </select>
               </div>
 
@@ -156,11 +156,10 @@ export default function SettingsPage() {
             <VerdictPlayer
               compact
               label="Voice Output Test"
-              transcript="Voice configuration test. Ghost-Proof fail-closed escrow referee is online and ready to audit deliverables."
+              transcript="Voice configuration test. GhostProof Solana Devnet AI referee is online and ready."
             />
           </div>
 
-          {/* Appearance & Language */}
           <div className="gp-panel p-6 space-y-4">
             <h2 className="text-base font-bold">Theme & Language</h2>
             <div className="grid sm:grid-cols-2 gap-4">
@@ -212,43 +211,54 @@ export default function SettingsPage() {
               className="gp-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
             >
               <Save className="h-4 w-4" />
-              Save Settings
+              Save Preferences
             </button>
           </div>
         </form>
 
-        {/* Wallet & API Keys */}
         <div className="xl:col-span-5 space-y-5">
           <div className="gp-panel p-6 space-y-4">
-            <h2 className="text-base font-bold">Connected Wallet</h2>
-            <ConnectButton />
-          </div>
-
-          <div className="gp-panel p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold flex items-center gap-2">
-                <Key className="h-4 w-4 text-[#4F7CFF]" /> API Keys
-              </h2>
+            <h2 className="text-base font-bold flex items-center gap-2">
+              <Wallet className="h-4 w-4 text-[#4F7CFF]" /> Pollar Solana Wallet
+            </h2>
+            {isPollarAuthenticated ? (
+              <WalletButton />
+            ) : (
               <button
                 type="button"
-                onClick={handleGenerateKey}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#4F7CFF]/15 px-2.5 py-1.5 text-xs font-semibold text-[#7BA0FF]"
+                onClick={openLoginModal}
+                className="gp-btn-primary rounded-xl px-4 py-2.5 text-xs font-bold"
               >
-                <Plus className="h-3.5 w-3.5" /> New Key
+                Connect with Pollar
               </button>
-            </div>
-            <div className="space-y-3">
-              {apiKeys.map((k) => (
-                <div key={k.id} className="gp-panel-elevated p-3.5 flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-bold">{k.name}</p>
-                    <p className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">{k.prefix}</p>
-                  </div>
-                  <CopyButton value={k.prefix} label="API key prefix copied" />
-                </div>
-              ))}
-            </div>
+            )}
+            {address && (
+              <div className="gp-panel-elevated p-3 flex items-center justify-between text-xs font-mono">
+                <span>{truncateAddress(address, 8, 6)}</span>
+                <CopyButton value={address} label="Solana address copied" />
+              </div>
+            )}
           </div>
+
+          <form onSubmit={handleSaveSolanaAddress} className="gp-panel p-6 space-y-3">
+            <h2 className="text-base font-bold">Judge / Demo Solana Pubkey Fallback</h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Used automatically in bounty and submission forms if you are not signed into Pollar.
+            </p>
+            <input
+              type="text"
+              value={manualInput}
+              onChange={(e) => setManualInput(e.target.value)}
+              placeholder="Base58 Solana Devnet public key"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2 text-xs font-mono"
+            />
+            <button
+              type="submit"
+              className="rounded-xl border border-[#4F7CFF]/35 bg-[#4F7CFF]/15 px-4 py-2 text-xs font-semibold text-[#7BA0FF]"
+            >
+              Save Fallback Key
+            </button>
+          </form>
         </div>
       </div>
     </AppShell>

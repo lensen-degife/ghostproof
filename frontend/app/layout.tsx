@@ -16,9 +16,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Ghost-Proof — AI-Referee Escrow for Global Freelance Payments',
+  title: 'GhostProof — AI-Referee Escrow on Solana Devnet',
   description:
-    'Verified work. Locked funds. Spoken verdicts. No ghosts. Borderless USDC freelance escrow with fail-closed AI verification and two-step persistence payouts.',
+    'Verified work. Locked funds. Spoken verdicts. No ghosts. Solana Devnet freelance escrow powered by Pollar, Firecrawl, Gemini, ElevenLabs, and Supabase.',
 };
 
 export default function RootLayout({

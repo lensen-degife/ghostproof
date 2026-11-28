@@ -13,7 +13,7 @@ export function useDisputes() {
 export function useEscalateDispute() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, note }: { id: string; note: string }) => api.escalateDispute(id, note),
+    mutationFn: ({ id }: { id: string }) => api.escalateDispute(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['disputes'] });
       qc.invalidateQueries({ queryKey: ['audit'] });

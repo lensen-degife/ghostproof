@@ -1,19 +1,40 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ConnectButton } from '@rainbow-me/rainbowkit';
-import { useAccount } from 'wagmi';
-import { ArrowRight, Briefcase, Code2, ShieldCheck, Wallet } from 'lucide-react';
+import { WalletButton } from '@pollar/react';
+import { ArrowRight, Briefcase, Code2, Globe, ShieldCheck, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/layout/Sidebar';
 import { useAppState } from '@/components/providers/AppProviders';
-import { cn, truncateAddress } from '@/lib/utils';
+import { useSolanaWallet } from '@/hooks/useSolanaWallet';
+import { cn, isValidSolanaAddress, truncateAddress } from '@/lib/utils';
 
 export default function ConnectPage() {
   const router = useRouter();
-  const { address, isConnected } = useAccount();
   const { role, setRole } = useAppState();
+  const {
+    isAuthenticated,
+    isPollarAuthenticated,
+    address,
+    manualAddress,
+    setManualAddress,
+    loginWithGoogle,
+    openLoginModal,
+  } = useSolanaWallet();
+
+  const [pubkeyDraft, setPubkeyDraft] = useState(manualAddress);
+
+  const handleSavePubkey = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isValidSolanaAddress(pubkeyDraft)) {
+      toast.error('Enter a valid base58 Solana Devnet public key.');
+      return;
+    }
+    setManualAddress(pubkeyDraft);
+    toast.success('Solana Devnet address saved for judge/demo use.');
+  };
 
   const handleContinue = () => {
     toast.success(`Signed in as ${role === 'client' ? 'Client' : 'Freelancer'}`);
@@ -39,38 +60,74 @@ export default function ConnectPage() {
         </div>
 
         <div>
-          <h1 className="text-2xl font-bold">Connect Wallet & Choose Role</h1>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400 mb-2">
+            Solana Devnet · Pollar Auth
+          </span>
+          <h1 className="text-2xl font-bold">Connect Solana Wallet & Choose Role</h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Connect any Web3 wallet via RainbowKit or enter demo mode to inspect both Client and Freelancer flows.
+            Sign in with Pollar (Google social wallet or Solana wallet) or paste a Solana Devnet public key for testing.
           </p>
         </div>
 
-        {/* Step 1: Wallet Connect */}
-        <div className="gp-panel-elevated p-5 space-y-3">
+        {/* Step 1: Pollar Auth */}
+        <div className="gp-panel-elevated p-5 space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              1. Wallet Authentication
+              1. Pollar Solana Authentication
             </span>
-            {isConnected && address && (
-              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-400">
-                Connected · {truncateAddress(address)}
+            {isAuthenticated && address && (
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-400 font-mono">
+                {truncateAddress(address)}
               </span>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-[#4F7CFF]/15 flex items-center justify-center text-[#4F7CFF]">
-                <Wallet className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold">RainbowKit EVM Wallet</p>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  Configurable chain via env (`baseSepolia`, `base`, `arbitrum`, `polygon`)
-                </p>
-              </div>
-            </div>
-            <ConnectButton />
+
+          <div className="flex flex-wrap items-center gap-3">
+            {isPollarAuthenticated ? (
+              <WalletButton />
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={openLoginModal}
+                  className="gp-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold"
+                >
+                  <Wallet className="h-4 w-4" />
+                  Open Pollar Sign-In
+                </button>
+                <button
+                  type="button"
+                  onClick={loginWithGoogle}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-semibold hover:border-[#4F7CFF]/50"
+                >
+                  <Globe className="h-4 w-4 text-[#7BA0FF]" />
+                  Continue with Google (Pollar)
+                </button>
+              </>
+            )}
           </div>
+
+          {/* Optional Judge / Devnet Public Key Fallback */}
+          <form onSubmit={handleSavePubkey} className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
+            <label className="text-[11px] font-medium text-[var(--text-muted)] block">
+              Or paste a Solana Devnet Public Key (judge / demo fallback)
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={pubkeyDraft}
+                onChange={(e) => setPubkeyDraft(e.target.value)}
+                placeholder="Base58 Solana Devnet address (e.g. 9xQe...)"
+                className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#4F7CFF]"
+              />
+              <button
+                type="submit"
+                className="rounded-xl border border-[#4F7CFF]/35 bg-[#4F7CFF]/15 px-3.5 py-2 text-xs font-semibold text-[#7BA0FF] hover:bg-[#4F7CFF]/25"
+              >
+                Use Key
+              </button>
+            </div>
+          </form>
         </div>
 
         {/* Step 2: Role Selection */}
@@ -94,7 +151,7 @@ export default function ConnectPage() {
               </div>
               <p className="text-sm font-bold">Client (Payer)</p>
               <p className="text-xs text-[var(--text-secondary)] mt-1">
-                Create escrows, lock USDC, inspect AI referee verdicts, and manage releases.
+                Create Solana bounties, inspect AI referee verdicts, and trigger Tranche 2 persistence checks.
               </p>
             </button>
 
@@ -113,7 +170,7 @@ export default function ConnectPage() {
               </div>
               <p className="text-sm font-bold">Freelancer (Builder)</p>
               <p className="text-xs text-[var(--text-secondary)] mt-1">
-                Submit live URLs or repos, track AI checks, monitor persistence, and receive USDC.
+                Submit live URLs, get verified by Firecrawl + Gemini + ElevenLabs, and receive Devnet SOL.
               </p>
             </button>
           </div>
@@ -122,14 +179,14 @@ export default function ConnectPage() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
           <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
             <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            Demo mode works offline with full mock state
+            Connected directly to live Express + Supabase + Solana Devnet
           </span>
           <button
             type="button"
             onClick={handleContinue}
             className="w-full sm:w-auto gp-btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-bold"
           >
-            Enter Ghost-Proof App
+            Enter GhostProof App
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
